@@ -1,0 +1,45 @@
+### Java & Build Artifacts ###
+*.class
+*.log
+build/
+target/
+out/
+
+### ANTLR4 Dependencies & Generated Files ###
+lib/*.jar
+src/main/java/generated/*.java
+src/main/java/generated/*.tokens
+src/main/java/generated/*.interp
+grammar/*.tokens
+grammar/*.interp
+
+### IntelliJ IDEA ###
+.idea/workspace.xml
+.idea/shelf/
+*.iws
+.kotlin
+
+### Eclipse ###
+.apt_generated
+.classpath
+.factorypath
+.project
+.settings
+.springBeans
+.sts4-cache
+bin/
+
+### NetBeans ###
+/nbproject/private/
+/nbbuild/
+/dist/
+/nbdist/
+/.nb-gradle/
+
+### VS Code ###
+.vscode/
+
+### Windows & macOS ###
+Thumbs.db
+Desktop.ini
+.DS_Store

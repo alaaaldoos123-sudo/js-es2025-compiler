@@ -1,0 +1,71 @@
+<#
+.SYNOPSIS
+    Runs the JavaScript (ES2025) Compiler Frontend on a source file or test suite.
+
+.DESCRIPTION
+    Executes the compiled Java driver from out/ with the ANTLR4 runtime JAR on the
+    classpath, forwarding all provided arguments to the compiler driver.
+
+.PARAMETER Build
+    Runs scripts\build.ps1 before launching the compiler.
+
+.PARAMETER MainClass
+    Fully qualified Java entry point class (defaults to 'compiler.Main').
+
+.PARAMETER CompilerArgs
+    Arguments passed directly to the Java compiler driver (e.g., path to a .js file).
+
+.EXAMPLE
+    .\scripts\run.ps1 tests\valid\sample.js
+    .\scripts\run.ps1 -Build tests\valid\sample.js
+#>
+
+[CmdletBinding()]
+param(
+    [switch]$Build,
+    [string]$MainClass = "compiler.Main",
+    [Parameter(ValueFromRemainingArguments = $true)]
+    [string[]]$CompilerArgs
+)
+
+$ErrorActionPreference = "Stop"
+
+$ProjectRoot = Split-Path -Parent $PSScriptRoot
+$LibDir      = Join-Path $ProjectRoot "lib"
+$OutDir      = Join-Path $ProjectRoot "out"
+
+if ($Build) {
+    & (Join-Path $PSScriptRoot "build.ps1")
+    if ($LASTEXITCODE -ne 0) {
+        exit $LASTEXITCODE
+    }
+}
+
+if (-not (Get-Command "java" -ErrorAction SilentlyContinue)) {
+    Write-Error "Required tool 'java' was not found on PATH."
+    exit 1
+}
+
+$AntlrJarItem = Get-ChildItem -Path $LibDir -Filter "antlr-*.jar" -ErrorAction SilentlyContinue |
+    Sort-Object Name -Descending |
+    Select-Object -First 1
+
+if (-not $AntlrJarItem) {
+    Write-Error "ANTLR4 JAR not found in '$LibDir'. Place antlr-4.13.x-complete.jar in lib\ first."
+    exit 1
+}
+
+if (-not (Test-Path $OutDir)) {
+    Write-Error "Compiled classes directory '$OutDir' not found. Run .\scripts\build.ps1 first."
+    exit 1
+}
+
+$MainClassFile = Join-Path $OutDir (($MainClass -replace '\.', '\') + ".class")
+if (-not (Test-Path $MainClassFile)) {
+    Write-Error "Entry class '$MainClass' is not compiled yet ($MainClassFile not found). Run .\scripts\build.ps1 after implementing the compiler driver."
+    exit 1
+}
+
+$Classpath = "$OutDir;$($AntlrJarItem.FullName)"
+& java -Dfile.encoding=UTF-8 -cp $Classpath $MainClass @CompilerArgs
+exit $LASTEXITCODE
