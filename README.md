@@ -68,10 +68,10 @@ From the repository root in PowerShell:
 .\scripts\build.ps1 -Clean
 
 # Run the compiler driver on a test file
-.\scripts\run.ps1 tests\valid\sample.js
+.\scripts\run.ps1 tests\valid\es2025_basics.js
 
 # Build and run in one command
-.\scripts\run.ps1 -Build tests\valid\sample.js
+.\scripts\run.ps1 -Build tests\special-cases\strings_and_templates.js
 ```
 
 ---
@@ -79,5 +79,5 @@ From the repository root in PowerShell:
 ## Development Roadmap
 
 - [x] **Step 1:** Project structure, Git configuration, Windows PowerShell tooling, and repository documentation
-- [ ] **Step 2 (Phase 1):** `JSLexer.g4` specification, lexical error listener, and token-stream driver
+- [x] **Step 2 (Phase 1):** `JSLexer.g4` specification, lexical error listener, and token-stream driver
 - [ ] **Step 3 (Phase 2):** `JSParser.g4` grammar, syntax error reporting, and full ES2025 test suite verification

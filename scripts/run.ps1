@@ -20,11 +20,11 @@
     .\scripts\run.ps1 -Build tests\valid\sample.js
 #>
 
-[CmdletBinding()]
+[CmdletBinding(PositionalBinding = $false)]
 param(
     [switch]$Build,
     [string]$MainClass = "compiler.Main",
-    [Parameter(ValueFromRemainingArguments = $true)]
+    [Parameter(Position = 0, ValueFromRemainingArguments = $true)]
     [string[]]$CompilerArgs
 )
 
@@ -67,5 +67,5 @@ if (-not (Test-Path $MainClassFile)) {
 }
 
 $Classpath = "$OutDir;$($AntlrJarItem.FullName)"
-& java -Dfile.encoding=UTF-8 -cp $Classpath $MainClass @CompilerArgs
+& java "-Dfile.encoding=UTF-8" "-Dstdout.encoding=UTF-8" "-Dstderr.encoding=UTF-8" -cp $Classpath $MainClass @CompilerArgs
 exit $LASTEXITCODE
