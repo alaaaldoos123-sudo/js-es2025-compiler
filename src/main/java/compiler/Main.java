@@ -1,27 +1,39 @@
 package compiler;
 
 import generated.JSLexer;
+import generated.JSParser;
 import org.antlr.v4.runtime.CharStream;
 import org.antlr.v4.runtime.CharStreams;
+import org.antlr.v4.runtime.CommonTokenStream;
 import org.antlr.v4.runtime.Lexer;
+import org.antlr.v4.runtime.RuleContext;
 import org.antlr.v4.runtime.Token;
+import org.antlr.v4.runtime.tree.ErrorNode;
+import org.antlr.v4.runtime.tree.ParseTree;
+import org.antlr.v4.runtime.tree.TerminalNode;
 
 import java.io.IOException;
+import java.io.PrintStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 
 /**
- * CLI driver for the ECMAScript 2025 Lexical Analyzer (Phase 1).
+ * CLI driver for the ECMAScript 2025 Compiler Frontend (Phase 1 Lexer & Phase 2 Parser).
  */
 public class Main {
 
     public static void main(String[] args) {
+        boolean lexerOnly = false;
+        boolean parseMode = false;
+        boolean showTree = false;
         boolean showWhitespace = false;
+        boolean showComments = false;
         boolean errorsOnly = false;
         List<Path> inputFiles = new ArrayList<>();
 
@@ -31,7 +43,11 @@ public class Main {
                     printUsage();
                     System.exit(0);
                 }
+                case "--lexer-only" -> lexerOnly = true;
+                case "--parse" -> parseMode = true;
+                case "--tree" -> showTree = true;
                 case "--show-ws" -> showWhitespace = true;
+                case "--show-comments" -> showComments = true;
                 case "--errors-only" -> errorsOnly = true;
                 default -> inputFiles.add(Path.of(arg));
             }
@@ -42,12 +58,23 @@ public class Main {
             System.exit(1);
         }
 
+        boolean runParser = !lexerOnly || parseMode || showTree;
+        boolean printTree = showTree || (!lexerOnly && !parseMode);
+
         boolean allSucceeded = true;
         for (int i = 0; i < inputFiles.size(); i++) {
             if (i > 0) {
                 System.out.println();
             }
-            if (!analyzeFile(inputFiles.get(i), inputFiles.size() > 1, showWhitespace, errorsOnly)) {
+            if (!analyzeFile(
+                    inputFiles.get(i),
+                    inputFiles.size() > 1,
+                    runParser,
+                    printTree,
+                    showWhitespace,
+                    showComments,
+                    errorsOnly
+            )) {
                 allSucceeded = false;
             }
         }
@@ -58,7 +85,10 @@ public class Main {
     private static boolean analyzeFile(
             Path filePath,
             boolean printHeader,
+            boolean runParser,
+            boolean printTree,
             boolean showWhitespace,
+            boolean showComments,
             boolean errorsOnly
     ) {
         if (!Files.isRegularFile(filePath)) {
@@ -75,24 +105,143 @@ public class Main {
         }
 
         JSLexer lexer = new JSLexer(input);
-        LexerErrorListener errorListener = new LexerErrorListener();
+        LexerErrorListener lexerErrorListener = new LexerErrorListener();
         lexer.removeErrorListeners();
-        lexer.addErrorListener(errorListener);
-
-        List<? extends Token> tokens = lexer.getAllTokens();
-        collectTokenErrors(tokens, lexer, errorListener);
+        lexer.addErrorListener(lexerErrorListener);
 
         if (printHeader) {
             System.out.printf("File: %s%n", filePath);
         }
-        if (!errorsOnly) {
-            TokenFormatter formatter = new TokenFormatter(lexer.getVocabulary(), showWhitespace);
-            formatter.printTokens(tokens, System.out);
-            System.out.println();
+
+        if (!runParser) {
+            List<? extends Token> tokens = lexer.getAllTokens();
+            collectTokenErrors(tokens, lexer, lexerErrorListener);
+
+            if (!errorsOnly) {
+                TokenFormatter formatter = new TokenFormatter(lexer.getVocabulary(), showWhitespace, showComments);
+                formatter.printTokens(tokens, System.out);
+                System.out.println();
+            }
+
+            lexerErrorListener.printErrors(System.out);
+            return !lexerErrorListener.hasErrors();
         }
 
-        errorListener.printErrors(System.out);
-        return !errorListener.hasErrors();
+        CommonTokenStream tokenStream = new CommonTokenStream(lexer);
+        tokenStream.fill();
+        List<Token> allTokens = tokenStream.getTokens();
+        collectTokenErrors(allTokens, lexer, lexerErrorListener);
+
+        lexerErrorListener.printErrors(System.out);
+
+        JSParser parser = new JSParser(tokenStream);
+        ParserErrorListener parserErrorListener = new ParserErrorListener();
+        parser.removeErrorListeners();
+        parser.addErrorListener(parserErrorListener);
+
+        ParseTree tree = parser.program();
+
+        if (printTree && !errorsOnly) {
+            System.out.println();
+            System.out.println("Parse Tree");
+            System.out.println("---");
+            printParseTree(tree, Arrays.asList(parser.getRuleNames()), System.out);
+        }
+
+        System.out.println();
+        parserErrorListener.printErrors(System.out);
+        return !lexerErrorListener.hasErrors() && !parserErrorListener.hasErrors();
+    }
+
+    private static void printParseTree(ParseTree tree, List<String> ruleNames, PrintStream out) {
+        StringBuilder sb = new StringBuilder();
+        formatParseTree(tree, ruleNames, 0, sb);
+        out.println(sb);
+    }
+
+    private static void formatParseTree(
+            ParseTree node,
+            List<String> ruleNames,
+            int depth,
+            StringBuilder sb
+    ) {
+        if (node instanceof ErrorNode errorNode) {
+            appendIndent(sb, depth);
+            sb.append("(<error> '").append(escapeTokenText(errorNode.getText())).append("')");
+            return;
+        }
+
+        if (node instanceof TerminalNode terminal) {
+            appendIndent(sb, depth);
+            Token symbol = terminal.getSymbol();
+            if (symbol.getType() == Token.EOF) {
+                sb.append("<EOF>");
+            } else {
+                sb.append(escapeTokenText(symbol.getText()));
+            }
+            return;
+        }
+
+        if (node instanceof RuleContext ruleContext) {
+            String ruleHeader = resolveRuleHeader(ruleContext, ruleNames);
+            int childCount = ruleContext.getChildCount();
+
+            appendIndent(sb, depth);
+            sb.append('(').append(ruleHeader);
+
+            if (childCount == 0) {
+                sb.append(')');
+                return;
+            }
+
+            if (childCount == 1 && ruleContext.getChild(0) instanceof TerminalNode singleTerminal
+                    && !(singleTerminal instanceof ErrorNode)) {
+                Token symbol = singleTerminal.getSymbol();
+                String text = symbol.getType() == Token.EOF
+                        ? "<EOF>"
+                        : escapeTokenText(symbol.getText());
+                sb.append(' ').append(text).append(')');
+                return;
+            }
+
+            for (int i = 0; i < childCount; i++) {
+                sb.append(System.lineSeparator());
+                formatParseTree(ruleContext.getChild(i), ruleNames, depth + 1, sb);
+            }
+            sb.append(')');
+        }
+    }
+
+    private static String resolveRuleHeader(RuleContext ruleContext, List<String> ruleNames) {
+        int ruleIndex = ruleContext.getRuleIndex();
+        String ruleName = (ruleIndex >= 0 && ruleIndex < ruleNames.size())
+                ? ruleNames.get(ruleIndex)
+                : ruleContext.getClass().getSimpleName();
+
+        String simpleName = ruleContext.getClass().getSimpleName();
+        if (simpleName.endsWith("Context")) {
+            String label = simpleName.substring(0, simpleName.length() - "Context".length());
+            if (!label.isEmpty() && !label.equalsIgnoreCase(ruleName)) {
+                return ruleName + "#" + label;
+            }
+        }
+        return ruleName;
+    }
+
+    private static void appendIndent(StringBuilder sb, int depth) {
+        for (int i = 0; i < depth; i++) {
+            sb.append("  ");
+        }
+    }
+
+    private static String escapeTokenText(String text) {
+        if (text == null) {
+            return "";
+        }
+        return text
+                .replace("\r", "\\r")
+                .replace("\n", "\\n")
+                .replace("\t", "\\t");
     }
 
     private static void collectTokenErrors(
@@ -173,8 +322,12 @@ public class Main {
     private static void printUsage() {
         System.out.println("Usage: java -cp <out;antlr.jar> compiler.Main [options] <file1.js> [file2.js ...]");
         System.out.println("Options:");
-        System.out.println("  --show-ws       Include whitespace (WS) tokens in the output table");
-        System.out.println("  --errors-only   Suppress the token stream table and show only errors");
+        System.out.println("  --lexer-only    Run Phase 1 lexical analysis only (print token stream & lexical errors)");
+        System.out.println("  --parse         Run Phase 1 & Phase 2 parsing and print error summaries only");
+        System.out.println("  --tree          Run Phase 1 & Phase 2 parsing and print the indented Parse Tree");
+        System.out.println("  --show-ws       Include whitespace (WS) tokens in --lexer-only output");
+        System.out.println("  --show-comments Include comment tokens in --lexer-only output");
+        System.out.println("  --errors-only   Suppress token table / Parse Tree output and show only errors");
         System.out.println("  -h, --help      Show this help message");
     }
 }
