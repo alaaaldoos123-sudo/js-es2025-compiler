@@ -10,7 +10,7 @@ import java.util.Set;
 
 /**
  * Formats the Phase 1 token stream using the specification's output template.
- * Prints DEFAULT-channel tokens and HIDDEN comments while filtering out whitespace by default.
+ * Prints DEFAULT-channel tokens while filtering out whitespace and comments by default.
  */
 public class TokenFormatter {
 
@@ -21,16 +21,27 @@ public class TokenFormatter {
             JSLexer.UNEXPECTED_CHAR
     );
 
+    private static final Set<Integer> COMMENT_TOKEN_TYPES = Set.of(
+            JSLexer.SINGLE_LINE_COMMENT,
+            JSLexer.MULTI_LINE_COMMENT
+    );
+
     private final Vocabulary vocabulary;
     private final boolean includeWhitespace;
+    private final boolean includeComments;
 
     public TokenFormatter(Vocabulary vocabulary) {
-        this(vocabulary, false);
+        this(vocabulary, false, false);
     }
 
     public TokenFormatter(Vocabulary vocabulary, boolean includeWhitespace) {
+        this(vocabulary, includeWhitespace, false);
+    }
+
+    public TokenFormatter(Vocabulary vocabulary, boolean includeWhitespace, boolean includeComments) {
         this.vocabulary = vocabulary;
         this.includeWhitespace = includeWhitespace;
+        this.includeComments = includeComments;
     }
 
     /**
@@ -46,6 +57,9 @@ public class TokenFormatter {
                 continue;
             }
             if (!includeWhitespace && type == JSLexer.WS) {
+                continue;
+            }
+            if (!includeComments && COMMENT_TOKEN_TYPES.contains(type)) {
                 continue;
             }
             if (ERROR_TOKEN_TYPES.contains(type)) {

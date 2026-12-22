@@ -12,6 +12,7 @@ src/main/java/generated/*.tokens
 src/main/java/generated/*.interp
 grammar/*.tokens
 grammar/*.interp
+gen/
 
 ### IntelliJ IDEA ###
 .idea/workspace.xml

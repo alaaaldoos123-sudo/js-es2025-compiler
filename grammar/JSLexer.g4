@@ -70,14 +70,14 @@ FALSE     : 'false' ;
 NULL      : 'null' ;
 UNDEFINED : 'undefined' ;
 
-// 3. التعليقات والمسافات الفارغة (نوجّهها للقناة المخفية HIDDEN لنتجاهلها في المرحلة الثانية)
+// 3. التعليقات والمسافات الفارغة (نوجّهها للقناة المخفية HIDDEN مشان نتجاهلها في المرحلة الثانية)
 SINGLE_LINE_COMMENT : '//' ~[\r\n\u2028\u2029]* -> channel(HIDDEN) ;
 MULTI_LINE_COMMENT : '/*' .*? '*/'                        -> channel(HIDDEN) ;
 UNCLOSED_COMMENT   : '/*' ( ~'*' | '*'+ ~[*/] )* '*'* EOF ;
 
 WS : [ \t\r\n\f\u000B\u00A0\u2028\u2029]+ -> channel(HIDDEN) ;
 
-// 4. العمليات الحسابية والمنطقية وعلامات الترقيم (مرتبة من الأطول للأقصر لمنع التقطيع الخاطئ)
+// 4. العمليات الحسابية والمنطقية وعلامات الترقيم (مرتبة من الأطول للأقصر مشان نمنع التقطيع الخاطئ)
 UNSIGNED_RIGHT_SHIFT_ASSIGN : '>>>=' ;
 
     STRICT_EQUAL         : '===' ;
@@ -216,7 +216,7 @@ fragment SingleStringChar
 fragment IdentifierStart : [a-zA-Z_$\p{L}] ;
 fragment IdentifierPart  : [a-zA-Z0-9_$\p{L}\p{Mn}\p{Mc}\p{Nd}\p{Pc}] ;
 
-// وضع القوالب النصية (TEMPLATE Mode) لمعالجة النصوص متعددة الأسطر والتعابير المضمنة
+// وضع القوالب النصية  لمعالجة النصوص متعددة الأسطر والتعابير المضمنة
 mode TEMPLATE;
 
 TEMPLATE_CLOSE     : '`'  -> popMode ;

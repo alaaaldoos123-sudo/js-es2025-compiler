@@ -1,0 +1,1278 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <title>تقرير المرحلة الثانية - المحلل النحوي (JSParser)</title>
+  <style>
+    @page {
+      size: A4 portrait;
+      margin: 15mm 14mm 16mm 14mm;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #1e293b;
+      font-family: 'IBM Plex Sans Arabic', 'Cairo', 'Segoe UI', Tahoma, Arial, sans-serif;
+      font-size: 9.7pt;
+      line-height: 1.66;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+
+    .cover {
+      min-height: 256mm;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 18mm 10mm 12mm 10mm;
+      border-top: 6px solid #1e3a5f;
+      border-bottom: 1px solid #cbd5e1;
+      page-break-after: always;
+    }
+
+    .cover-univ {
+      color: #475569;
+      font-size: 11pt;
+      line-height: 1.8;
+    }
+
+    .cover-univ strong {
+      color: #0f172a;
+      font-size: 12pt;
+    }
+
+    .cover-main {
+      margin: 24mm 0 18mm 0;
+      padding-right: 16px;
+      border-right: 4px solid #1e3a5f;
+    }
+
+    .cover-tag {
+      display: inline-block;
+      background: #e8eef5;
+      color: #1e3a5f;
+      font-size: 9.5pt;
+      font-weight: 600;
+      padding: 3px 12px;
+      border-radius: 3px;
+      margin-bottom: 12px;
+    }
+
+    .cover-title {
+      margin: 0 0 10px 0;
+      font-size: 24pt;
+      line-height: 1.35;
+      color: #0f172a;
+      font-weight: 700;
+    }
+
+    .cover-subtitle {
+      margin: 0;
+      font-size: 12pt;
+      color: #475569;
+      line-height: 1.6;
+    }
+
+    .cover-meta {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 10mm;
+      font-size: 10pt;
+    }
+
+    .cover-meta th,
+    .cover-meta td {
+      padding: 9px 12px;
+      border: 1px solid #cbd5e1;
+      text-align: right;
+    }
+
+    .cover-meta th {
+      width: 34%;
+      background: #f1f5f9;
+      color: #1e3a5f;
+      font-weight: 600;
+    }
+
+    .cover-meta td {
+      color: #0f172a;
+    }
+
+    .cover-foot {
+      color: #64748b;
+      font-size: 8.8pt;
+      display: flex;
+      justify-content: space-between;
+      border-top: 1px solid #e2e8f0;
+      padding-top: 8px;
+    }
+
+    h2 {
+      font-size: 13.2pt;
+      color: #1e3a5f;
+      margin: 16px 0 8px 0;
+      padding-bottom: 4px;
+      border-bottom: 2px solid #1e3a5f;
+      break-after: avoid;
+    }
+
+    h3 {
+      font-size: 10.4pt;
+      color: #0f172a;
+      margin: 11px 0 5px 0;
+      break-after: avoid;
+    }
+
+    p {
+      margin: 0 0 6.5px 0;
+      text-align: justify;
+    }
+
+    ul, ol {
+      margin: 4px 0 8px 0;
+      padding-right: 20px;
+    }
+
+    li {
+      margin-bottom: 2.5px;
+    }
+
+    code, .ltr {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 0.86em;
+      background: #f1f5f9;
+      color: #0f172a;
+      padding: 0.05em 0.28em;
+      border-radius: 3px;
+      white-space: nowrap;
+    }
+
+    td code, th code, .callout code {
+      white-space: normal;
+      overflow-wrap: anywhere;
+      word-break: break-word;
+    }
+
+    pre {
+      direction: ltr;
+      unicode-bidi: isolate;
+      text-align: left;
+      font-family: Consolas, 'Courier New', monospace;
+      font-size: 7.45pt;
+      line-height: 1.42;
+      background: #f8fafc;
+      color: #0f172a;
+      border: 1px solid #cbd5e1;
+      border-left: 3px solid #1e3a5f;
+      border-radius: 3px;
+      padding: 7px 10px;
+      margin: 5px 0 9px 0;
+      white-space: pre-wrap;
+      word-break: break-word;
+      break-inside: avoid;
+    }
+
+    .pre-label {
+      font-size: 8.5pt;
+      color: #475569;
+      font-weight: 600;
+      margin: 7px 0 2px 0;
+      break-after: avoid;
+    }
+
+    table {
+      width: 100%;
+      table-layout: fixed;
+      border-collapse: collapse;
+      margin: 6px 0 11px 0;
+      font-size: 8.2pt;
+      overflow-wrap: anywhere;
+      break-inside: avoid;
+    }
+
+    th, td {
+      border: 1px solid #cbd5e1;
+      padding: 4.5px 6.5px;
+      text-align: right;
+      vertical-align: top;
+    }
+
+    th {
+      background: #e8eef5;
+      color: #1e3a5f;
+      font-weight: 700;
+    }
+
+    tr:nth-child(even) td {
+      background: #f8fafc;
+    }
+
+    td.num, th.num {
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .callout {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-right: 4px solid #1e3a5f;
+      border-radius: 3px;
+      padding: 8px 12px;
+      margin: 8px 0 11px 0;
+      font-size: 9pt;
+      break-inside: avoid;
+    }
+
+    .callout strong {
+      color: #1e3a5f;
+    }
+
+    .diagram-box {
+      border: 1px solid #cbd5e1;
+      border-radius: 4px;
+      padding: 7px 9px 5px 9px;
+      margin: 7px 0 10px 0;
+      background: #ffffff;
+      break-inside: avoid;
+    }
+
+    .diagram-box svg {
+      display: block;
+      width: 100%;
+      height: auto;
+    }
+
+    .fig-caption {
+      text-align: center;
+      font-size: 8.2pt;
+      color: #475569;
+      margin-top: 4px;
+      border-top: 1px dashed #e2e8f0;
+      padding-top: 3px;
+    }
+
+    .two-col {
+      display: flex;
+      gap: 9px;
+      margin: 5px 0 9px 0;
+      break-inside: avoid;
+    }
+
+    .two-col > div {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .badge-ok {
+      display: inline-block;
+      background: #ecfdf5;
+      color: #065f46;
+      border: 1px solid #a7f3d0;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 7.8pt;
+      font-weight: 600;
+    }
+
+    .badge-err {
+      display: inline-block;
+      background: #fef2f2;
+      color: #991b1b;
+      border: 1px solid #fecaca;
+      border-radius: 3px;
+      padding: 1px 6px;
+      font-size: 7.8pt;
+      font-weight: 600;
+    }
+
+    .page-break {
+      page-break-before: always;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- ============================ COVER ============================ -->
+  <div class="cover">
+    <div class="cover-univ">
+      <strong>جامعة دمشق — كلية الهندسة المعلوماتية</strong><br>
+      السنة الرابعة — قسم الذكاء الاصطناعي<br>
+      مادة عملي المترجمات
+    </div>
+
+    <div class="cover-main">
+      <div class="cover-tag">المرحلة الثانية — Syntactic Analysis</div>
+      <h1 class="cover-title">تقرير المحلل النحوي للغة JavaScript (ES2025)</h1>
+      <p class="cover-subtitle">
+        بناء قواعد <code dir="ltr">grammar/JSParser.g4</code> بالاعتماد على <code dir="ltr">JSLexer</code> لبناء شجرة التحليل
+        (<code dir="ltr">Parse Tree</code>)، ضبط مستويات الأولوية الـ 12 والتجميع، وتقارير الأخطاء النحوية عبر <code dir="ltr">ParserErrorListener.java</code>.
+      </p>
+    </div>
+
+    <table class="cover-meta">
+      <tr>
+        <th>اسم المشروع</th>
+        <td><code dir="ltr">js-es2025-compiler</code></td>
+      </tr>
+      <tr>
+        <th>الطالب الأول / الرقم الجامعي</th>
+        <td>[اسم الطالب 1 / الرقم الجامعي]</td>
+      </tr>
+      <tr>
+        <th>الطالب الثاني / الرقم الجامعي</th>
+        <td>[اسم الطالب 2 / الرقم الجامعي]</td>
+      </tr>
+      <tr>
+        <th>المدرس / المعيد</th>
+        <td>[اسم المدرس / المعيد]</td>
+      </tr>
+      <tr>
+        <th>الأدوات والنسخ المستخدمة</th>
+        <td><code dir="ltr">ANTLR 4.13.2</code> — <code dir="ltr">OpenJDK 21.0.13.0.2</code> — <code dir="ltr">Windows PowerShell</code></td>
+      </tr>
+      <tr>
+        <th>تاريخ التسليم</th>
+        <td><span class="ltr">22/12/2026</span></td>
+      </tr>
+    </table>
+
+    <div class="cover-foot">
+      <span>المحلل النحوي (<code dir="ltr">JSParser.g4</code>)</span>
+      <span>تقرير إلكتروني مبني على ملفات المشروع ومخرجات التشغيل الفعلية</span>
+    </div>
+  </div>
+
+  <!-- ============================ 1. CONNECTION & ARCH ============================ -->
+  <h2>1. ربط المرحلة الثانية بالأولى ومسار التحليل</h2>
+  <p>
+    يستهلك ملف <code dir="ltr">grammar/JSParser.g4</code> (بطول 519 سطراً) مفردات المرحلة الأولى مباشرةً عبر الخيار <code dir="ltr">options { tokenVocab = JSLexer; }</code>، ولا يحتوي على أي توكن نصي مكتوب بين علامتي تنصيص ولا أي سطر <code dir="ltr">Java</code> مدمج داخله. كل التوكنز الـ 130 معرّفة في <code dir="ltr">JSLexer.tokens</code> ويولّد <code dir="ltr">scripts/build.ps1</code> الـ <code dir="ltr">Lexer</code> أولاً ثم الـ <code dir="ltr">Parser</code> مع المعامل <code dir="ltr">-lib src/main/java/generated</code>.
+  </p>
+  <p>
+    في <code dir="ltr">Main.java</code>، نستدعي <code dir="ltr">tokenStream.fill()</code> على <code dir="ltr">CommonTokenStream</code> لهدفين معاً: فحص كل التوكنز بما فيها توكنز الأخطاء المخفية مثل <code dir="ltr">UNCLOSED_COMMENT</code> في المرحلة الأولى، وإرسال التوكنز الظاهرة تلقائياً إلى <code dir="ltr">JSParser.program()</code> بينما تبقى التعليقات والفراغات على <code dir="ltr">channel(HIDDEN)</code> فتتجاهلها قواعد النحو دون أي جهد إضافي.
+  </p>
+
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 760 154" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <marker id="pa" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#1e3a5f"/>
+        </marker>
+        <marker id="paErr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto">
+          <path d="M 0 1 L 10 5 L 0 9 z" fill="#991b1b"/>
+        </marker>
+      </defs>
+
+      <!-- Source -->
+      <rect x="10" y="34" width="90" height="54" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="55" y="57" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">Source .js</text>
+      <text x="55" y="74" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#475569">UTF-8</text>
+
+      <!-- JSLexer -->
+      <rect x="122" y="34" width="102" height="54" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="173" y="57" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#0f172a">JSLexer</text>
+      <text x="173" y="74" text-anchor="middle" font-family="Consolas,monospace" font-size="8.1" fill="#475569">130 tokens</text>
+
+      <!-- CommonTokenStream -->
+      <rect x="246" y="34" width="128" height="54" rx="6" fill="#f1f5f9" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="310" y="55" text-anchor="middle" font-family="Consolas,monospace" font-size="9.7" font-weight="700" fill="#0f172a">CommonTokenStream</text>
+      <text x="310" y="71" text-anchor="middle" font-family="Consolas,monospace" font-size="8.1" fill="#475569">fill() / skip HIDDEN</text>
+
+      <!-- JSParser -->
+      <rect x="396" y="28" width="136" height="66" rx="6" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.9"/>
+      <text x="464" y="52" text-anchor="middle" font-family="Consolas,monospace" font-size="11.5" font-weight="700" fill="#1e3a5f">JSParser</text>
+      <text x="464" y="68" text-anchor="middle" font-family="Consolas,monospace" font-size="8.1" fill="#334155">tokenVocab = JSLexer</text>
+      <text x="464" y="82" text-anchor="middle" font-family="Consolas,monospace" font-size="8.1" fill="#475569">start: program()</text>
+
+      <!-- Parse Tree -->
+      <rect x="558" y="12" width="190" height="44" rx="6" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="653" y="31" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">Parse Tree (--tree)</text>
+      <text x="653" y="46" text-anchor="middle" font-family="Consolas,monospace" font-size="8.3" fill="#475569">rule#Label (indented)</text>
+
+      <!-- ParserErrorListener -->
+      <rect x="558" y="68" width="190" height="44" rx="6" fill="#fef2f2" stroke="#991b1b" stroke-width="1.5"/>
+      <text x="653" y="87" text-anchor="middle" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#991b1b">ParserErrorListener</text>
+      <text x="653" y="102" text-anchor="middle" font-family="Consolas,monospace" font-size="8.3" fill="#7f1d1d">Syntax Errors: N</text>
+
+      <!-- LexerErrorListener bottom -->
+      <rect x="122" y="108" width="252" height="32" rx="4" fill="#fef2f2" stroke="#991b1b" stroke-width="1.2" stroke-dasharray="4 2"/>
+      <text x="248" y="128" text-anchor="middle" font-family="Consolas,monospace" font-size="8.7" fill="#991b1b">LexerErrorListener -&gt; Lexical Errors: N</text>
+
+      <!-- Arrows -->
+      <line x1="100" y1="61" x2="120" y2="61" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#pa)"/>
+      <line x1="224" y1="61" x2="244" y2="61" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#pa)"/>
+      <line x1="374" y1="61" x2="394" y2="61" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#pa)"/>
+      <path d="M 532 48 L 545 48 L 545 34 L 556 34" fill="none" stroke="#1e3a5f" stroke-width="1.5" marker-end="url(#pa)"/>
+      <path d="M 532 74 L 545 74 L 545 90 L 556 90" fill="none" stroke="#991b1b" stroke-width="1.5" marker-end="url(#paErr)"/>
+      <path d="M 310 88 L 310 106" fill="none" stroke="#991b1b" stroke-width="1.2" stroke-dasharray="3 2" marker-end="url(#paErr)"/>
+    </svg>
+    <div class="fig-caption">الشكل (1): مسار التحليل الكامل من قراءة ملف <code dir="ltr">.js</code> حتى بناء شجرة التحليل وطباعة <code dir="ltr">Lexical Errors: N</code> و<code dir="ltr">Syntax Errors: N</code> على <code dir="ltr">System.out</code>.</div>
+  </div>
+
+  <p>
+    كلاس <code dir="ltr">ParserErrorListener.java</code> (بطول 204 أسطر) يمتد من <code dir="ltr">BaseErrorListener</code>، ويحوّل رسائل <code dir="ltr">ANTLR4</code> الخام إلى صياغة أوضح (<code dir="ltr">Missing ... before ...</code>، <code dir="ltr">Unexpected ... (expected ...)</code>، <code dir="ltr">Invalid syntax near ...</code>)، ويبدّل <code dir="ltr">&lt;EOF&gt;</code> بـ <code dir="ltr">end of file</code>، ويختصر القوائم الطويلة من التوقعات إلى أول 6 عناصر مع <code dir="ltr">...</code> لتبقى الرسالة سهلة القراءة. كما أن التوليد بـ <code dir="ltr">ANTLR4 -Werror</code> يمر بصفر أخطاء وصفر تحذيرات.
+  </p>
+
+  <!-- ============================ 2. GRAMMAR MAP ============================ -->
+  <h2 class="page-break">2. خريطة بنية <code dir="ltr">JSParser.g4</code> (76 قاعدة)</h2>
+  <p>
+    يضم الملف <strong>76 قاعدة نحوية</strong> منظمة في طبقات واضحة من الأعلى للأسفل، بحيث لا يطابق أي بديل من بدائل <code dir="ltr">statement</code> الـ 21 سلسلة فارغة (لتفادي تحذير <code dir="ltr">closure can match an empty string</code>):
+  </p>
+
+  <table>
+    <tr>
+      <th style="width:24%;">الطبقة</th>
+      <th class="num" style="width:10%;">العدد</th>
+      <th>القواعد الفعلية في <code dir="ltr">JSParser.g4</code></th>
+    </tr>
+    <tr>
+      <td>البرنامج والجمل الأساسية</td>
+      <td class="num">6</td>
+      <td><code dir="ltr">program</code>، <code dir="ltr">statement</code> (21 بديلاً)، <code dir="ltr">blockStatement</code>، <code dir="ltr">emptyStatement</code>، <code dir="ltr">expressionStatement</code>، <code dir="ltr">labeledStatement</code>.</td>
+    </tr>
+    <tr>
+      <td>المتغيرات والتفكيك (<code dir="ltr">Destructuring</code>)</td>
+      <td class="num">11</td>
+      <td><code dir="ltr">variableStatement</code>، <code dir="ltr">variableDeclaration</code>، <code dir="ltr">variableModifier</code>، <code dir="ltr">variableDeclaratorList</code>، <code dir="ltr">variableDeclarator</code>، <code dir="ltr">bindingPattern</code>، <code dir="ltr">arrayBindingPattern</code>، <code dir="ltr">objectBindingPattern</code>، <code dir="ltr">bindingProperty</code>، <code dir="ltr">bindingElement</code>، <code dir="ltr">restBindingElement</code>.</td>
+    </tr>
+    <tr>
+      <td>التحكم ومعالجة الأخطاء</td>
+      <td class="num">18</td>
+      <td><code dir="ltr">ifStatement</code>، <code dir="ltr">switchStatement</code>، <code dir="ltr">caseClause</code>، <code dir="ltr">defaultClause</code>، <code dir="ltr">forStatement</code>، <code dir="ltr">forHeader</code>، <code dir="ltr">forInOfTarget</code>، <code dir="ltr">whileStatement</code>، <code dir="ltr">doWhileStatement</code>، <code dir="ltr">withStatement</code>، <code dir="ltr">continueStatement</code>، <code dir="ltr">breakStatement</code>، <code dir="ltr">returnStatement</code>، <code dir="ltr">throwStatement</code>، <code dir="ltr">tryStatement</code>، <code dir="ltr">catchClause</code>، <code dir="ltr">finallyClause</code>، <code dir="ltr">debuggerStatement</code>.</td>
+    </tr>
+    <tr>
+      <td>التوابع</td>
+      <td class="num">8</td>
+      <td><code dir="ltr">functionDeclaration</code>، <code dir="ltr">functionExpression</code>، <code dir="ltr">arrowFunction</code>، <code dir="ltr">arrowParameters</code>، <code dir="ltr">formalParameters</code>، <code dir="ltr">formalParameter</code>، <code dir="ltr">restParameter</code>، <code dir="ltr">functionBody</code>.</td>
+    </tr>
+    <tr>
+      <td>الكلاسات</td>
+      <td class="num">5</td>
+      <td><code dir="ltr">classDeclaration</code>، <code dir="ltr">classExpression</code>، <code dir="ltr">classBody</code>، <code dir="ltr">classElement</code> (6 بدائل معلَّمة)، <code dir="ltr">classElementName</code>.</td>
+    </tr>
+    <tr>
+      <td>الوحدات (<code dir="ltr">import / export</code>)</td>
+      <td class="num">9</td>
+      <td><code dir="ltr">importDeclaration</code>، <code dir="ltr">importClause</code>، <code dir="ltr">namespaceImport</code>، <code dir="ltr">namedImports</code>، <code dir="ltr">importSpecifier</code>، <code dir="ltr">exportDeclaration</code>، <code dir="ltr">namedExports</code>، <code dir="ltr">exportSpecifier</code>، <code dir="ltr">moduleExportName</code>.</td>
+    </tr>
+    <tr>
+      <td>التعابير والقيم والأسماء</td>
+      <td class="num">19</td>
+      <td><code dir="ltr">expressionSequence</code>، <code dir="ltr">expression</code> (17 بديلاً معلَّماً)، <code dir="ltr">assignmentOperator</code> (16 عاملاً)، <code dir="ltr">primaryExpression</code>، <code dir="ltr">basePrimary</code>، <code dir="ltr">newExpression</code>، <code dir="ltr">newCallee</code>، <code dir="ltr">arguments</code>، <code dir="ltr">argument</code>، <code dir="ltr">arrayLiteral</code>، <code dir="ltr">arrayElement</code>، <code dir="ltr">objectLiteral</code>، <code dir="ltr">propertyAssignment</code>، <code dir="ltr">propertyName</code>، <code dir="ltr">templateLiteral</code>، <code dir="ltr">literal</code>، <code dir="ltr">numericLiteral</code>، <code dir="ltr">identifier</code>، <code dir="ltr">identifierName</code>.</td>
+    </tr>
+  </table>
+
+  <p>
+    بدائل <code dir="ltr">statement</code> الـ 21 مرتبة بحيث تأتي الحالات الأخص قبل الأعم: <code dir="ltr">blockStatement</code>، <code dir="ltr">functionDeclaration</code>، <code dir="ltr">classDeclaration</code>، <code dir="ltr">importDeclaration</code>، و<code dir="ltr">labeledStatement</code> كلها قبل <code dir="ltr">expressionStatement</code>، فمثلاً <code dir="ltr">{ a: 1 }</code> بداية السطر تُحلَّل ككتلة تحتوي تعليمة مسماة لا ككائن (نفس سلوك <code dir="ltr">ES2025</code>).
+  </p>
+
+  <h2 style="margin-top:12px;">3. أهم القرارات التصميمية الفعلية</h2>
+  <ul style="font-size:8.9pt; line-height:1.52;">
+    <li><strong>الفرق بين <code dir="ltr">identifier</code> و<code dir="ltr">identifierName</code>:</strong> القاعدة <code dir="ltr">identifier</code> تقبل <code dir="ltr">IDENTIFIER</code> مع 5 كلمات سياقية فقط (<code dir="ltr">GET</code>، <code dir="ltr">SET</code>، <code dir="ltr">FROM</code>، <code dir="ltr">AS</code>، <code dir="ltr">OF</code>) ليصحّ مثلاً <code dir="ltr">const get = 1;</code> و<code dir="ltr">for (const of of items)</code> دون السماح بـ <code dir="ltr">let = 5;</code>. أما <code dir="ltr">ASYNC/AWAIT/YIELD</code> فاستُبعدت من <code dir="ltr">identifier</code> لتفادي التباس <code dir="ltr">async(x)</code> و<code dir="ltr">await(x)</code>. بالمقابل <code dir="ltr">identifierName</code> تشمل <code dir="ltr">IDENTIFIER</code> وكل الكلمات الـ 53 لاستخدامها كأسماء خصائص أو طرق (<code dir="ltr">obj.default</code>، <code dir="ltr">{ default: 1 }</code>، <code dir="ltr">obj.from</code>).</li>
+    <li><strong>فصل <code dir="ltr">variableStatement</code> عن <code dir="ltr">variableDeclaration</code>:</strong> الأول ينتهي بـ <code dir="ltr">SEMI</code> كتعليمة مستقلة، بينما الثاني بدون <code dir="ltr">SEMI</code> حتى يُعاد استخدامه بأمان داخل رأس حلقة <code dir="ltr">for (let i = 0; i &lt; 5; i++)</code> دون الوقوع في خطأ الفاصلة المنقوطة المزدوجة.</li>
+    <li><strong>أشكال حلقات <code dir="ltr">for</code> الأربعة:</strong> <code dir="ltr">forStatement</code> يدعم <code dir="ltr">for await..of</code> في بديل منفصل (لأن <code dir="ltr">await</code> لا تصح مع <code dir="ltr">for..in</code>)، و<code dir="ltr">forHeader</code> يدعم <code dir="ltr">for..in</code> و<code dir="ltr">for..of</code> وحلقة <code dir="ltr">for</code> التقليدية مع اختيارية الأجزاء الثلاثة (<code dir="ltr">for (;;)</code>). استخدام <code dir="ltr">forInOfTarget</code> منع تعارض <code dir="ltr">IN</code> الثنائي داخل <code dir="ltr">expression</code> مع <code dir="ltr">for (k in obj)</code>.</li>
+    <li><strong><code dir="ltr">tryStatement</code>:</strong> بُنيت ببديلين لإلزام وجود <code dir="ltr">catchClause</code> أو <code dir="ltr">finallyClause</code> على الأقل (فترفض <code dir="ltr">try { a(); }</code> وحدها)، وجعلنا <code dir="ltr">(LPAREN bindingPattern RPAREN)?</code> اختيارياً لدعم صيغة <code dir="ltr">catch {}</code>.</li>
+    <li><strong><code dir="ltr">switchStatement</code>:</strong> كُتبت <code dir="ltr">caseClause* defaultClause? caseClause*</code> لتقبل <code dir="ltr">default:</code> في أول الكتلة أو وسطها أو آخرها، وبحد أقصى فرع <code dir="ltr">default</code> واحد.</li>
+    <li><strong><code dir="ltr">newExpression</code> و<code dir="ltr">newCallee</code> و<code dir="ltr">new.target</code>:</strong> بدل وضع <code dir="ltr">NEW expression</code> كبديل بادئ قد يفسّر <code dir="ltr">new Foo(1).bar</code> بشكل خاطئ كـ <code dir="ltr">new (Foo(1).bar)</code>، فصلنا <code dir="ltr">newCallee</code> (غير عودية يسارياً مع <code dir="ltr">expression</code>) ليأخذ <code dir="ltr">new Foo(1)</code> أولاً ثم يربط <code dir="ltr">.bar</code> يسارياً في <code dir="ltr">#MemberCallExpr</code>، ووضعنا <code dir="ltr">NEW DOT identifierName</code> قبلها لدعم <code dir="ltr">new.target</code>.</li>
+    <li><strong>الفاصلة المنقوطة الصريحة (<code dir="ltr">SEMI</code>):</strong> اعتمدنا <code dir="ltr">SEMI</code> الصريحة في نهاية التعليمات البسيطة لتجنّب كود <code dir="ltr">Java</code> لفحص <code dir="ltr">ASI</code> عبر القناة المخفية؛ النتيجة أن حذف <code dir="ltr">;</code> يُكتشف فوراً كخطأ نحوي واضح.</li>
+  </ul>
+
+  <div class="callout" style="font-size:8.5pt; line-height:1.5; padding:6px 10px; margin:6px 0 8px 0;">
+    <strong>ما أُجّل عمداً للمرحلة الثالثة (<code dir="ltr">AST &amp; Semantic</code>):</strong>
+    فصلنا القواعد النحوية عن التحقق السياقي حتى لا تتضاعف قواعد الـ <code dir="ltr">Parser</code>:
+    (1) قبول <code dir="ltr">const x;</code> بدون قيمة أولية لأن <code dir="ltr">variableDeclarator</code> تجعل <code dir="ltr">(ASSIGN expression)?</code> اختيارية؛
+    (2) التحقق من وجود <code dir="ltr">break</code>/<code dir="ltr">continue</code> داخل حلقة أو <code dir="ltr">switch</code>، ووجود <code dir="ltr">return</code> داخل تابع، وصحة أسماء الـ <code dir="ltr">label</code>؛
+    (3) التحقق أن <code dir="ltr">await</code> داخل تابع <code dir="ltr">async</code> فقط (مع تصفير السياق داخل دالة عادية متداخلة) وأن <code dir="ltr">yield</code> داخل <code dir="ltr">function*</code> فقط؛
+    (4) صلاحية طرف الإسناد الأيسر (مثل رفض <code dir="ltr">1 = 2;</code> أو <code dir="ltr">a++.b</code>)، وقيود <code dir="ltr">super</code>، وتعريف حقول <code dir="ltr">#private</code>.
+  </div>
+
+  <!-- ============================ 4. PRECEDENCE TABLE ============================ -->
+  <h2 class="page-break">4. قاعدة <code dir="ltr">expression</code> الموحدة ومستويات الأولوية الـ 12</h2>
+  <p>
+    جُمعت كل التعابير في قاعدة عودية يسارية مباشرة واحدة (<code dir="ltr">Direct Left Recursion</code>) بدون أي عودية يسارية متبادلة، مع وضع <code dir="ltr">#Label</code> لكل بديل من البدائل الـ 17، ودمج المعاملات ذات الأولوية المتساوية في بديل واحد حتى لا يسبق أول معامل غيره (مثل <code dir="ltr">STAR | SLASH | PERCENT</code> و<code dir="ltr">PLUS | MINUS</code>). كما وضِعَت <code dir="ltr">&lt;assoc=right&gt;</code> على المستويات 4 و11 و12.
+  </p>
+
+  <table>
+    <tr>
+      <th class="num" style="width:7%;">المستوى</th>
+      <th style="width:24%;">الاسم / الوسم (<code dir="ltr">#Label</code>)</th>
+      <th style="width:31%;">المعاملات الفعلية</th>
+      <th class="num" style="width:12%;">التجميع</th>
+      <th>مثال وملاحظة</th>
+    </tr>
+    <tr>
+      <td class="num">1</td>
+      <td><code dir="ltr">#MemberCallExpr</code>، <code dir="ltr">#PrimaryExpr</code></td>
+      <td><code dir="ltr">.</code>، <code dir="ltr">?.</code>، <code dir="ltr">[...]</code>، <code dir="ltr">(...)</code>، <code dir="ltr">`...`</code>، <code dir="ltr">new</code>، القيم، الأقواس، الدوال، <code dir="ltr">yield</code> المفردة</td>
+      <td class="num">يساري</td>
+      <td><code dir="ltr">a.b[0](1).c</code>، <code dir="ltr">new Box(10).value</code></td>
+    </tr>
+    <tr>
+      <td class="num">2</td>
+      <td><code dir="ltr">#PostfixExpr</code></td>
+      <td><code dir="ltr">INCREMENT</code> (<code dir="ltr">++</code>)، <code dir="ltr">DECREMENT</code> (<code dir="ltr">--</code>)</td>
+      <td class="num">يساري</td>
+      <td><code dir="ltr">orderCount++</code></td>
+    </tr>
+    <tr>
+      <td class="num">3</td>
+      <td><code dir="ltr">#UnaryExpr</code></td>
+      <td><code dir="ltr">! ~ + - ++ -- typeof void delete await yield yield*</code></td>
+      <td class="num">بادئ (يميني)</td>
+      <td><code dir="ltr">!a++</code> تعني <code dir="ltr">!(a++)</code>، و<code dir="ltr">await x + 1</code> تعني <code dir="ltr">(await x) + 1</code></td>
+    </tr>
+    <tr>
+      <td class="num">4</td>
+      <td><code dir="ltr">#ExponentiationExpr</code></td>
+      <td><code dir="ltr">EXPONENT</code> (<code dir="ltr">**</code>)</td>
+      <td class="num"><strong>يميني</strong></td>
+      <td><code dir="ltr">&lt;assoc=right&gt;</code>: <code dir="ltr">2 ** 3 ** 2</code> = <code dir="ltr">2 ** (3 ** 2)</code></td>
+    </tr>
+    <tr>
+      <td class="num">5</td>
+      <td><code dir="ltr">#MultiplicativeExpr</code></td>
+      <td><code dir="ltr">STAR</code> (<code dir="ltr">*</code>)، <code dir="ltr">SLASH</code> (<code dir="ltr">/</code>)، <code dir="ltr">PERCENT</code> (<code dir="ltr">%</code>)</td>
+      <td class="num">يساري</td>
+      <td><code dir="ltr">8 / 4 / 2</code> = <code dir="ltr">(8 / 4) / 2</code></td>
+    </tr>
+    <tr>
+      <td class="num">6</td>
+      <td><code dir="ltr">#AdditiveExpr</code></td>
+      <td><code dir="ltr">PLUS</code> (<code dir="ltr">+</code>)، <code dir="ltr">MINUS</code> (<code dir="ltr">-</code>)</td>
+      <td class="num">يساري</td>
+      <td><code dir="ltr">10 - 4 - 3</code> = <code dir="ltr">(10 - 4) - 3</code></td>
+    </tr>
+    <tr>
+      <td class="num">7</td>
+      <td><code dir="ltr">#ShiftExpr</code>، <code dir="ltr">#RelationalExpr</code></td>
+      <td><code dir="ltr">&lt;&lt; &gt;&gt; &gt;&gt;&gt;</code> ثم <code dir="ltr">&lt; &gt; &lt;= &gt;= in instanceof</code></td>
+      <td class="num">يساري</td>
+      <td>الإزاحة أقوى من المقارنة: <code dir="ltr">10 &lt; 1 &lt;&lt; 2</code></td>
+    </tr>
+    <tr>
+      <td class="num">8</td>
+      <td><code dir="ltr">#EqualityExpr</code></td>
+      <td><code dir="ltr">== != === !==</code></td>
+      <td class="num">يساري</td>
+      <td><code dir="ltr">x === y !== z</code></td>
+    </tr>
+    <tr>
+      <td class="num">9</td>
+      <td><code dir="ltr">#BitwiseAndExpr</code>، <code dir="ltr">#BitwiseXorExpr</code>، <code dir="ltr">#BitwiseOrExpr</code>، <code dir="ltr">#LogicalAndExpr</code></td>
+      <td><code dir="ltr">&amp;</code> ثم <code dir="ltr">^</code> ثم <code dir="ltr">|</code> ثم <code dir="ltr">&amp;&amp;</code></td>
+      <td class="num">يساري</td>
+      <td>يحفظ ترتيب <code dir="ltr">JS</code> الفعلي: <code dir="ltr">a &amp;&amp; b | c ^ d &amp; e</code></td>
+    </tr>
+    <tr>
+      <td class="num">10</td>
+      <td><code dir="ltr">#LogicalOrNullishExpr</code></td>
+      <td><code dir="ltr">LOGICAL_OR</code> (<code dir="ltr">||</code>)، <code dir="ltr">NULLISH_COALESCE</code> (<code dir="ltr">??</code>)</td>
+      <td class="num">يساري</td>
+      <td><code dir="ltr">a || b &amp;&amp; c</code> = <code dir="ltr">a || (b &amp;&amp; c)</code></td>
+    </tr>
+    <tr>
+      <td class="num">11</td>
+      <td><code dir="ltr">#TernaryExpr</code></td>
+      <td><code dir="ltr">QUESTION ... COLON</code> (<code dir="ltr">?:</code>)</td>
+      <td class="num"><strong>يميني</strong></td>
+      <td><code dir="ltr">&lt;assoc=right&gt;</code>: <code dir="ltr">a ? 1 : b ? 2 : 3</code></td>
+    </tr>
+    <tr>
+      <td class="num">12</td>
+      <td><code dir="ltr">#AssignmentExpr</code></td>
+      <td><code dir="ltr">assignmentOperator</code> (16 عاملاً: <code dir="ltr">= += -= *= /= %= **= &lt;&lt;= &gt;&gt;= &gt;&gt;&gt;= &amp;= |= ^= &amp;&amp;= ||= ??=</code>)</td>
+      <td class="num"><strong>يميني</strong></td>
+      <td><code dir="ltr">&lt;assoc=right&gt;</code>: <code dir="ltr">a = b = 3</code></td>
+    </tr>
+  </table>
+  <p style="font-size:8.4pt; color:#475569; margin-top:-5px;">
+    ملاحظات دقيقة عن آلية <code dir="ltr">ANTLR4</code> في قاعدة عودية يسارية واحدة: وضع <code dir="ltr">yield</code> في المستوى 3 يجعل <code dir="ltr">yield 1 + 2</code> تُحلَّل كـ <code dir="ltr">(yield 1) + 2</code>؛ والفرع الأيمن في <code dir="ltr">&lt;assoc=right&gt;</code> للشرط الثلاثي يأخذ أولوية الشرط لا الإسناد في <code dir="ltr">a ? b = 1 : c = 2</code>؛ و<code dir="ltr">-2 ** 3</code> تُقبَل كـ <code dir="ltr">(-2) ** 3</code>. كلها موثقة ومفهومة للتمييز عن التحقق الدلالي لاحقاً.
+  </p>
+
+  <!-- ============================ 5. RAILROAD DIAGRAMS ============================ -->
+  <h2 class="page-break">5. مخططات <code dir="ltr">Railroad / Structural Diagrams</code> لأهم القواعد</h2>
+  <p>كل مخطط أدناه يعكس القاعدة الفعلية في <code dir="ltr">grammar/JSParser.g4</code> حرفياً.</p>
+
+  <!-- (a) program & blockStatement -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 105" xmlns="http://www.w3.org/2000/svg">
+      <!-- program -->
+      <text x="16" y="25" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#1e3a5f">program:</text>
+      <circle cx="94" cy="22" r="3.5" fill="#1e3a5f"/>
+      <line x1="97" y1="22" x2="294" y2="22" stroke="#1e3a5f" stroke-width="1.5"/>
+      <!-- skip bypass -->
+      <path d="M 118 22 Q 118 4 196 4 Q 274 4 274 22" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <!-- statement box -->
+      <rect x="148" y="10" width="96" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="196" y="26" text-anchor="middle" font-family="Consolas,monospace" font-size="10" fill="#0f172a">statement</text>
+      <!-- loop back under -->
+      <path d="M 262 22 Q 262 46 196 46 Q 130 46 130 22" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <polygon points="127,27 130,21 133,27" fill="#1e3a5f"/>
+      <!-- EOF terminal -->
+      <rect x="294" y="10" width="54" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="321" y="26" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" font-weight="700" fill="#1e3a5f">EOF</text>
+      <line x1="348" y1="22" x2="378" y2="22" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="378" y1="15" x2="378" y2="29" stroke="#1e3a5f" stroke-width="2.2"/>
+
+      <!-- blockStatement -->
+      <text x="16" y="80" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#1e3a5f">blockStatement:</text>
+      <circle cx="132" cy="77" r="3.5" fill="#1e3a5f"/>
+      <line x1="135" y1="77" x2="156" y2="77" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="156" y="65" width="38" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="175" y="81" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#1e3a5f">{</text>
+      <line x1="194" y1="77" x2="378" y2="77" stroke="#1e3a5f" stroke-width="1.5"/>
+      <path d="M 214 77 Q 214 59 286 59 Q 358 59 358 77" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="238" y="65" width="96" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="286" y="81" text-anchor="middle" font-family="Consolas,monospace" font-size="10" fill="#0f172a">statement</text>
+      <path d="M 346 77 Q 346 100 286 100 Q 226 100 226 77" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <polygon points="223,82 226,76 229,82" fill="#1e3a5f"/>
+      <rect x="378" y="65" width="38" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="397" y="81" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#1e3a5f">}</text>
+      <line x1="416" y1="77" x2="446" y2="77" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="446" y1="70" x2="446" y2="84" stroke="#1e3a5f" stroke-width="2.2"/>
+      <text x="480" y="81" font-family="Consolas,monospace" font-size="9" fill="#64748b">(LBRACE / RBRACE)</text>
+    </svg>
+    <div class="fig-caption">الشكل (2) — <code dir="ltr">(أ)</code>: قاعدتا <code dir="ltr">program</code> و<code dir="ltr">blockStatement</code>.</div>
+  </div>
+
+  <!-- (b) variableStatement / variableDeclaration -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 120" xmlns="http://www.w3.org/2000/svg">
+      <!-- variableStatement -->
+      <text x="16" y="27" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#1e3a5f">variableStatement:</text>
+      <circle cx="150" cy="24" r="3.5" fill="#1e3a5f"/>
+      <line x1="153" y1="24" x2="174" y2="24" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="174" y="12" width="142" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="245" y="28" text-anchor="middle" font-family="Consolas,monospace" font-size="9.8" fill="#0f172a">variableDeclaration</text>
+      <line x1="316" y1="24" x2="342" y2="24" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="342" y="12" width="38" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="361" y="28" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#1e3a5f">;</text>
+      <line x1="380" y1="24" x2="408" y2="24" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="408" y1="17" x2="408" y2="31" stroke="#1e3a5f" stroke-width="2.2"/>
+
+      <!-- variableDeclaration -->
+      <text x="16" y="75" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#1e3a5f">variableDeclaration:</text>
+      <circle cx="164" cy="72" r="3.5" fill="#1e3a5f"/>
+      <line x1="167" y1="72" x2="190" y2="72" stroke="#1e3a5f" stroke-width="1.5"/>
+      <!-- var | let | const -->
+      <path d="M 190 72 L 204 52 L 254 52 L 268 72" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="206" y="42" width="46" height="20" rx="10" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="229" y="56" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#1e3a5f">var</text>
+      <line x1="190" y1="72" x2="268" y2="72" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="206" y="62" width="46" height="20" rx="10" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="229" y="76" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#1e3a5f">let</text>
+      <path d="M 190 72 L 204 92 L 254 92 L 268 72" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="206" y="82" width="46" height="20" rx="10" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="229" y="96" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#1e3a5f">const</text>
+
+      <!-- -> variableDeclarator (COMMA variableDeclarator)* -->
+      <line x1="268" y1="72" x2="300" y2="72" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="300" y="60" width="108" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="354" y="76" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#0f172a">bindingPattern</text>
+      <!-- optional = expression -->
+      <line x1="408" y1="72" x2="588" y2="72" stroke="#1e3a5f" stroke-width="1.5"/>
+      <path d="M 424 72 Q 424 52 500 52 Q 576 52 576 72" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="434" y="60" width="32" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="450" y="76" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#1e3a5f">=</text>
+      <rect x="480" y="60" width="84" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="522" y="76" text-anchor="middle" font-family="Consolas,monospace" font-size="9.4" fill="#0f172a">expression</text>
+      <!-- repeat loop with ',' -->
+      <path d="M 594 72 Q 594 108 446 108 Q 284 108 284 72" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="430" y="96" width="32" height="20" rx="10" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="446" y="110" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#1e3a5f">,</text>
+      <polygon points="281,77 284,71 287,77" fill="#1e3a5f"/>
+      <line x1="588" y1="72" x2="624" y2="72" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="624" y1="65" x2="624" y2="79" stroke="#1e3a5f" stroke-width="2.2"/>
+      <text x="682" y="76" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#64748b">(no trailing SEMI)</text>
+    </svg>
+    <div class="fig-caption">الشكل (3) — <code dir="ltr">(ب)</code>: فصل <code dir="ltr">variableStatement</code> عن <code dir="ltr">variableDeclaration</code> (مع <code dir="ltr">bindingPattern</code> للدعم الأساسي لـ <code dir="ltr">destructuring</code>).</div>
+  </div>
+
+  <!-- (c) ifStatement & (e) tryStatement -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 162" xmlns="http://www.w3.org/2000/svg">
+      <!-- ifStatement -->
+      <text x="16" y="28" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#1e3a5f">ifStatement:</text>
+      <circle cx="110" cy="25" r="3.5" fill="#1e3a5f"/>
+      <line x1="113" y1="25" x2="128" y2="25" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="128" y="13" width="38" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="147" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#1e3a5f">if</text>
+      <line x1="166" y1="25" x2="180" y2="25" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="180" y="13" width="26" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="193" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="10" fill="#1e3a5f">(</text>
+      <line x1="206" y1="25" x2="218" y2="25" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="218" y="13" width="122" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="279" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" fill="#0f172a">expressionSequence</text>
+      <line x1="340" y1="25" x2="352" y2="25" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="352" y="13" width="26" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="365" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="10" fill="#1e3a5f">)</text>
+      <line x1="378" y1="25" x2="392" y2="25" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="392" y="13" width="76" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="430" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#0f172a">statement</text>
+      <!-- optional ELSE statement -->
+      <line x1="468" y1="25" x2="678" y2="25" stroke="#1e3a5f" stroke-width="1.5"/>
+      <path d="M 484 25 Q 484 52 578 52 Q 664 52 664 25" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="498" y="13" width="52" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="524" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="9.6" font-weight="700" fill="#1e3a5f">else</text>
+      <rect x="572" y="13" width="76" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="610" y="29" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#0f172a">statement</text>
+      <line x1="678" y1="18" x2="678" y2="32" stroke="#1e3a5f" stroke-width="2.2"/>
+      <text x="578" y="65" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#64748b">dangling else -&gt; binds to nearest if (ANTLR4 greedy match)</text>
+
+      <!-- Divider -->
+      <line x1="14" y1="78" x2="726" y2="78" stroke="#e2e8f0" stroke-width="1"/>
+
+      <!-- tryStatement -->
+      <text x="16" y="112" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#1e3a5f">tryStatement:</text>
+      <circle cx="116" cy="109" r="3.5" fill="#1e3a5f"/>
+      <line x1="119" y1="109" x2="136" y2="109" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="136" y="97" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="158" y="113" text-anchor="middle" font-family="Consolas,monospace" font-size="9.8" font-weight="700" fill="#1e3a5f">try</text>
+      <line x1="180" y1="109" x2="196" y2="109" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="196" y="97" width="102" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="247" y="113" text-anchor="middle" font-family="Consolas,monospace" font-size="9.1" fill="#0f172a">blockStatement</text>
+      <!-- branch 1: catchClause finallyClause? -->
+      <path d="M 298 109 L 320 96 L 340 96" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="340" y="84" width="102" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="391" y="100" text-anchor="middle" font-family="Consolas,monospace" font-size="9.1" fill="#0f172a">catchClause</text>
+      <line x1="442" y1="96" x2="604" y2="96" stroke="#1e3a5f" stroke-width="1.4"/>
+      <path d="M 458 96 Q 458 118 524 118 Q 590 118 590 96" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="472" y="84" width="104" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="524" y="100" text-anchor="middle" font-family="Consolas,monospace" font-size="9.1" fill="#0f172a">finallyClause</text>
+      <!-- branch 2: finallyClause only -->
+      <path d="M 298 109 L 320 138 L 472 138" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="472" y="126" width="104" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="524" y="142" text-anchor="middle" font-family="Consolas,monospace" font-size="9.1" fill="#0f172a">finallyClause</text>
+      <path d="M 576 138 L 598 138 L 604 96" fill="none" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="604" y1="96" x2="634" y2="96" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="634" y1="89" x2="634" y2="103" stroke="#1e3a5f" stroke-width="2.2"/>
+      <text x="684" y="138" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#64748b">catch (pat)? { }</text>
+    </svg>
+    <div class="fig-caption">الشكل (4) — <code dir="ltr">(ج)</code> <code dir="ltr">ifStatement</code> مع معالجة <code dir="ltr">dangling else</code>، و<code dir="ltr">(هـ)</code> <code dir="ltr">tryStatement</code> (يلزم وجود <code dir="ltr">catch</code> أو <code dir="ltr">finally</code>).</div>
+  </div>
+
+  <!-- (d) forStatement / forHeader -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 160" xmlns="http://www.w3.org/2000/svg">
+      <text x="16" y="34" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#1e3a5f">forStatement:</text>
+      <circle cx="116" cy="31" r="3.5" fill="#1e3a5f"/>
+      <line x1="119" y1="31" x2="134" y2="31" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="134" y="19" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="156" y="35" text-anchor="middle" font-family="Consolas,monospace" font-size="9.8" font-weight="700" fill="#1e3a5f">for</text>
+
+      <!-- top: await (target of expr) -->
+      <path d="M 178 31 L 194 22 L 204 22" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="204" y="10" width="52" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="230" y="25" text-anchor="middle" font-family="Consolas,monospace" font-size="9" font-weight="700" fill="#1e3a5f">await</text>
+      <line x1="256" y1="21" x2="270" y2="21" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="270" y="10" width="22" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="281" y="25" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#1e3a5f">(</text>
+      <line x1="292" y1="21" x2="302" y2="21" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="302" y="10" width="96" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="350" y="25" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">forInOfTarget</text>
+      <line x1="398" y1="21" x2="408" y2="21" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="408" y="10" width="32" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="424" y="25" text-anchor="middle" font-family="Consolas,monospace" font-size="9" font-weight="700" fill="#1e3a5f">of</text>
+      <line x1="440" y1="21" x2="450" y2="21" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="450" y="10" width="112" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="506" y="25" text-anchor="middle" font-family="Consolas,monospace" font-size="8.3" fill="#0f172a">expressionSequence</text>
+      <line x1="562" y1="21" x2="572" y2="21" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="572" y="10" width="22" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="583" y="25" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#1e3a5f">)</text>
+      <line x1="594" y1="21" x2="618" y2="31" stroke="#1e3a5f" stroke-width="1.3"/>
+
+      <!-- bottom: ( forHeader ) -->
+      <path d="M 178 31 L 194 48 L 270 48" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="270" y="37" width="22" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="281" y="52" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#1e3a5f">(</text>
+      <line x1="292" y1="48" x2="360" y2="48" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="360" y="37" width="106" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="413" y="52" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#0f172a">forHeader</text>
+      <line x1="466" y1="48" x2="572" y2="48" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="572" y="37" width="22" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="583" y="52" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" fill="#1e3a5f">)</text>
+      <path d="M 594 48 L 618 31" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+
+      <!-- -> statement -->
+      <line x1="618" y1="31" x2="632" y2="31" stroke="#1e3a5f" stroke-width="1.5"/>
+      <rect x="632" y="19" width="76" height="24" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.4"/>
+      <text x="670" y="35" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" fill="#0f172a">statement</text>
+      <line x1="708" y1="31" x2="726" y2="31" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="726" y1="24" x2="726" y2="38" stroke="#1e3a5f" stroke-width="2.2"/>
+
+      <!-- Divider -->
+      <line x1="14" y1="70" x2="726" y2="70" stroke="#e2e8f0" stroke-width="1"/>
+
+      <!-- forHeader breakdown -->
+      <text x="16" y="114" font-family="Consolas,monospace" font-size="10.2" font-weight="700" fill="#1e3a5f">forHeader:</text>
+      <circle cx="96" cy="111" r="3.5" fill="#1e3a5f"/>
+      <!-- alt 1: forInOfTarget (in | of) expressionSequence -->
+      <path d="M 99 111 L 116 88 L 136 88" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="136" y="77" width="102" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="187" y="92" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">forInOfTarget</text>
+      <line x1="238" y1="88" x2="254" y2="88" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="254" y="77" width="60" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="284" y="92" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" font-weight="700" fill="#1e3a5f">in | of</text>
+      <line x1="314" y1="88" x2="330" y2="88" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="330" y="77" width="122" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="391" y="92" text-anchor="middle" font-family="Consolas,monospace" font-size="8.5" fill="#0f172a">expressionSequence</text>
+      <path d="M 452 88 L 700 88 L 716 111" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+
+      <!-- alt 2: variableDeclaration? ; exprSeq? ; exprSeq? -->
+      <line x1="99" y1="111" x2="116" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+      <line x1="116" y1="111" x2="136" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="136" y="100" width="140" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="206" y="115" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">variableDeclaration?</text>
+      <line x1="276" y1="111" x2="290" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="290" y="100" width="26" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="303" y="115" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#1e3a5f">;</text>
+      <line x1="316" y1="111" x2="330" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="330" y="100" width="128" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="394" y="115" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">expressionSequence?</text>
+      <line x1="458" y1="111" x2="472" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="472" y="100" width="26" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="485" y="115" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#1e3a5f">;</text>
+      <line x1="498" y1="111" x2="512" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="512" y="100" width="128" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="576" y="115" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">expressionSequence?</text>
+      <line x1="640" y1="111" x2="716" y2="111" stroke="#1e3a5f" stroke-width="1.3"/>
+
+      <!-- alt 3: expressionSequence ; exprSeq? ; exprSeq? -->
+      <path d="M 99 111 L 116 138 L 136 138" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="136" y="127" width="140" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="206" y="142" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">expressionSequence</text>
+      <line x1="276" y1="138" x2="290" y2="138" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="290" y="127" width="26" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="303" y="142" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#1e3a5f">;</text>
+      <line x1="316" y1="138" x2="330" y2="138" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="330" y="127" width="128" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="394" y="142" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">expressionSequence?</text>
+      <line x1="458" y1="138" x2="472" y2="138" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="472" y="127" width="26" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="485" y="142" text-anchor="middle" font-family="Consolas,monospace" font-size="10" font-weight="700" fill="#1e3a5f">;</text>
+      <line x1="498" y1="138" x2="512" y2="138" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="512" y="127" width="128" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="576" y="142" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">expressionSequence?</text>
+      <path d="M 640 138 L 700 138 L 716 111" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <line x1="716" y1="111" x2="728" y2="111" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="728" y1="104" x2="728" y2="118" stroke="#1e3a5f" stroke-width="2.2"/>
+    </svg>
+    <div class="fig-caption">الشكل (5) — <code dir="ltr">(د)</code>: قاعدتا <code dir="ltr">forStatement</code> و<code dir="ltr">forHeader</code> (تدعم <code dir="ltr">for await..of</code> و<code dir="ltr">for..in/of</code> و<code dir="ltr">for</code> التقليدية).</div>
+  </div>
+
+  <!-- (f) functionDeclaration & arrowFunction -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 120" xmlns="http://www.w3.org/2000/svg">
+      <!-- functionDeclaration -->
+      <text x="16" y="31" font-family="Consolas,monospace" font-size="9.6" font-weight="700" fill="#1e3a5f">functionDeclaration:</text>
+      <circle cx="152" cy="28" r="3.5" fill="#1e3a5f"/>
+      <line x1="155" y1="28" x2="246" y2="28" stroke="#1e3a5f" stroke-width="1.4"/>
+      <path d="M 164 28 Q 164 8 198 8 Q 232 8 232 28" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="172" y="17" width="52" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="198" y="32" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" font-weight="700" fill="#1e3a5f">async</text>
+      <rect x="246" y="17" width="66" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="279" y="32" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" font-weight="700" fill="#1e3a5f">function</text>
+      <line x1="312" y1="28" x2="366" y2="28" stroke="#1e3a5f" stroke-width="1.4"/>
+      <path d="M 320 28 Q 320 8 339 8 Q 358 8 358 28" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="326" y="17" width="26" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="339" y="32" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#1e3a5f">*</text>
+      <rect x="366" y="17" width="76" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="404" y="32" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" fill="#0f172a">identifier</text>
+      <line x1="442" y1="28" x2="458" y2="28" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="458" y="17" width="112" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="514" y="32" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">formalParameters</text>
+      <line x1="570" y1="28" x2="586" y2="28" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="586" y="17" width="96" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="634" y="32" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" fill="#0f172a">functionBody</text>
+      <line x1="682" y1="28" x2="704" y2="28" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="704" y1="21" x2="704" y2="35" stroke="#1e3a5f" stroke-width="2.2"/>
+
+      <line x1="14" y1="54" x2="726" y2="54" stroke="#e2e8f0" stroke-width="1"/>
+
+      <!-- arrowFunction -->
+      <text x="16" y="88" font-family="Consolas,monospace" font-size="9.6" font-weight="700" fill="#1e3a5f">arrowFunction:</text>
+      <circle cx="122" cy="85" r="3.5" fill="#1e3a5f"/>
+      <line x1="125" y1="85" x2="220" y2="85" stroke="#1e3a5f" stroke-width="1.4"/>
+      <path d="M 134 85 Q 134 65 168 65 Q 202 65 202 85" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="142" y="74" width="52" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="168" y="89" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" font-weight="700" fill="#1e3a5f">async</text>
+      <!-- arrowParameters: identifier | formalParameters -->
+      <path d="M 220 85 L 236 74 L 254 74" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="254" y="63" width="114" height="21" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="311" y="77" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">identifier</text>
+      <path d="M 368 74 L 386 74 L 400 85" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <path d="M 220 85 L 236 99 L 254 99" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="254" y="88" width="114" height="21" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="311" y="102" text-anchor="middle" font-family="Consolas,monospace" font-size="8.4" fill="#0f172a">formalParameters</text>
+      <path d="M 368 99 L 386 99 L 400 85" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <!-- => -->
+      <line x1="400" y1="85" x2="416" y2="85" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="416" y="74" width="40" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="436" y="89" text-anchor="middle" font-family="Consolas,monospace" font-size="9.5" font-weight="700" fill="#1e3a5f">=&gt;</text>
+      <line x1="456" y1="85" x2="474" y2="85" stroke="#1e3a5f" stroke-width="1.4"/>
+      <!-- functionBody | expression -->
+      <path d="M 474 85 L 490 74 L 510 74" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="510" y="63" width="98" height="21" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="559" y="77" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">functionBody</text>
+      <path d="M 608 74 L 626 74 L 642 85" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <path d="M 474 85 L 490 99 L 510 99" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <rect x="510" y="88" width="98" height="21" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="559" y="102" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">expression</text>
+      <path d="M 608 99 L 626 99 L 642 85" fill="none" stroke="#1e3a5f" stroke-width="1.3"/>
+      <line x1="642" y1="85" x2="664" y2="85" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="664" y1="78" x2="664" y2="92" stroke="#1e3a5f" stroke-width="2.2"/>
+    </svg>
+    <div class="fig-caption">الشكل (6) — <code dir="ltr">(و)</code>: قاعدتا <code dir="ltr">functionDeclaration</code> و<code dir="ltr">arrowFunction</code> (ومع <code dir="ltr">functionExpression</code> الاختيارية الاسم تُغطى الدوال المجهولة والمسمّاة و<code dir="ltr">IIFE</code>).</div>
+  </div>
+
+  <!-- (g) classDeclaration / classElement -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 198" xmlns="http://www.w3.org/2000/svg">
+      <!-- classDeclaration -->
+      <text x="16" y="29" font-family="Consolas,monospace" font-size="9.6" font-weight="700" fill="#1e3a5f">classDeclaration:</text>
+      <circle cx="136" cy="26" r="3.5" fill="#1e3a5f"/>
+      <line x1="139" y1="26" x2="154" y2="26" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="154" y="15" width="54" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="181" y="30" text-anchor="middle" font-family="Consolas,monospace" font-size="9" font-weight="700" fill="#1e3a5f">class</text>
+      <line x1="208" y1="26" x2="222" y2="26" stroke="#1e3a5f" stroke-width="1.4"/>
+      <rect x="222" y="15" width="76" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="260" y="30" text-anchor="middle" font-family="Consolas,monospace" font-size="8.7" fill="#0f172a">identifier</text>
+      <!-- optional extends expression -->
+      <line x1="298" y1="26" x2="496" y2="26" stroke="#1e3a5f" stroke-width="1.4"/>
+      <path d="M 308 26 Q 308 6 398 6 Q 488 6 488 26" fill="none" stroke="#64748b" stroke-width="1.1"/>
+      <rect x="318" y="15" width="66" height="22" rx="11" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="351" y="30" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" font-weight="700" fill="#1e3a5f">extends</text>
+      <rect x="398" y="15" width="80" height="22" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="438" y="30" text-anchor="middle" font-family="Consolas,monospace" font-size="8.6" fill="#0f172a">expression</text>
+      <!-- classBody -->
+      <rect x="496" y="15" width="174" height="22" rx="3" fill="#f1f5f9" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="583" y="30" text-anchor="middle" font-family="Consolas,monospace" font-size="8.8" fill="#0f172a">{ classElement* }</text>
+      <line x1="670" y1="26" x2="698" y2="26" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="698" y1="19" x2="698" y2="33" stroke="#1e3a5f" stroke-width="2.2"/>
+
+      <line x1="14" y1="48" x2="726" y2="48" stroke="#e2e8f0" stroke-width="1"/>
+
+      <!-- classElement (6 labeled alternatives) -->
+      <text x="16" y="124" font-family="Consolas,monospace" font-size="9.6" font-weight="700" fill="#1e3a5f">classElement:</text>
+      <circle cx="112" cy="121" r="3.5" fill="#1e3a5f"/>
+      <!-- rail spine -->
+      <line x1="115" y1="121" x2="132" y2="121" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="132" y1="64" x2="132" y2="184" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="628" y1="64" x2="628" y2="184" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="628" y1="121" x2="652" y2="121" stroke="#1e3a5f" stroke-width="1.4"/>
+      <line x1="652" y1="114" x2="652" y2="128" stroke="#1e3a5f" stroke-width="2.2"/>
+
+      <!-- 6 rows -->
+      <line x1="132" y1="64" x2="628" y2="64" stroke="#1e3a5f" stroke-width="1.1"/>
+      <rect x="150" y="54" width="324" height="20" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.1"/>
+      <text x="312" y="68" text-anchor="middle" font-family="Consolas,monospace" font-size="8.4" fill="#0f172a">STATIC blockStatement</text>
+      <rect x="498" y="56" width="114" height="16" rx="2" fill="#ffffff"/>
+      <text x="555" y="68" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#475569">#ClassStaticBlock</text>
+
+      <line x1="132" y1="88" x2="628" y2="88" stroke="#1e3a5f" stroke-width="1.1"/>
+      <rect x="150" y="78" width="324" height="20" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.1"/>
+      <text x="312" y="92" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#0f172a">STATIC? ASYNC? STAR? classElementName formalParameters functionBody</text>
+      <rect x="498" y="80" width="114" height="16" rx="2" fill="#ffffff"/>
+      <text x="555" y="92" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#475569">#ClassMethod</text>
+
+      <line x1="132" y1="112" x2="628" y2="112" stroke="#1e3a5f" stroke-width="1.1"/>
+      <rect x="150" y="102" width="324" height="20" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.1"/>
+      <text x="312" y="116" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">STATIC? GET classElementName ( ) functionBody</text>
+      <rect x="498" y="104" width="114" height="16" rx="2" fill="#ffffff"/>
+      <text x="555" y="116" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#475569">#ClassGetter</text>
+
+      <line x1="132" y1="136" x2="628" y2="136" stroke="#1e3a5f" stroke-width="1.1"/>
+      <rect x="150" y="126" width="324" height="20" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.1"/>
+      <text x="312" y="140" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#0f172a">STATIC? SET classElementName ( formalParameter ) functionBody</text>
+      <rect x="498" y="128" width="114" height="16" rx="2" fill="#ffffff"/>
+      <text x="555" y="140" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#475569">#ClassSetter</text>
+
+      <line x1="132" y1="160" x2="628" y2="160" stroke="#1e3a5f" stroke-width="1.1"/>
+      <rect x="150" y="150" width="324" height="20" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.1"/>
+      <text x="312" y="164" text-anchor="middle" font-family="Consolas,monospace" font-size="8.2" fill="#0f172a">STATIC? classElementName (= expression)? SEMI</text>
+      <rect x="498" y="152" width="114" height="16" rx="2" fill="#ffffff"/>
+      <text x="555" y="164" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#475569">#ClassField</text>
+
+      <line x1="132" y1="184" x2="628" y2="184" stroke="#1e3a5f" stroke-width="1.1"/>
+      <rect x="150" y="174" width="324" height="20" rx="3" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.1"/>
+      <text x="312" y="188" text-anchor="middle" font-family="Consolas,monospace" font-size="8.4" fill="#0f172a">SEMI (';')</text>
+      <rect x="498" y="176" width="114" height="16" rx="2" fill="#ffffff"/>
+      <text x="555" y="188" text-anchor="middle" font-family="Consolas,monospace" font-size="8" fill="#475569">#ClassEmptyElement</text>
+    </svg>
+    <div class="fig-caption">الشكل (7) — <code dir="ltr">(ز)</code>: قاعدة <code dir="ltr">classDeclaration</code> وبدائل <code dir="ltr">classElement</code> الستة (تقبل <code dir="ltr">PRIVATE_IDENTIFIER</code> مثل <code dir="ltr">#count</code> وتمنع <code dir="ltr">let/var/function</code> داخل جسم الكلاس).</div>
+  </div>
+
+  <!-- (h) expression 12-level precedence ladder -->
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 264" xmlns="http://www.w3.org/2000/svg">
+      <!-- Vertical strength bar -->
+      <defs>
+        <linearGradient id="strGrad" x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stop-color="#1e3a5f"/>
+          <stop offset="100%" stop-color="#94a3b8"/>
+        </linearGradient>
+      </defs>
+      <rect x="14" y="12" width="10" height="240" rx="5" fill="url(#strGrad)"/>
+      <text x="30" y="22" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#1e3a5f">STRONGEST</text>
+      <text x="30" y="249" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#475569">WEAKEST</text>
+
+      <!-- 12 horizontal level bars (height 17, gap 3) -->
+      <!-- L1 -->
+      <rect x="92" y="10" width="546" height="17" rx="3" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1"/>
+      <text x="100" y="22" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L1</text>
+      <text x="122" y="22" font-family="Consolas,monospace" font-size="8" fill="#0f172a">MemberCall (., ?., [], (), ``) | Primary (arrow, new, id, lit, array, obj, tpl)</text>
+      <text x="646" y="22" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L2 -->
+      <rect x="92" y="30" width="546" height="17" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="42" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L2</text>
+      <text x="122" y="42" font-family="Consolas,monospace" font-size="8" fill="#0f172a">PostfixExpr: expr ( ++ | -- )</text>
+      <text x="646" y="42" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L3 -->
+      <rect x="92" y="50" width="546" height="17" rx="3" fill="#e8eef5" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="62" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L3</text>
+      <text x="122" y="62" font-family="Consolas,monospace" font-size="8" fill="#0f172a">UnaryExpr: ( ! ~ + - ++ -- typeof void delete await yield yield* ) expr</text>
+      <text x="646" y="62" font-family="Consolas,monospace" font-size="8" fill="#334155">PREFIX</text>
+      <!-- L4 (RIGHT) -->
+      <rect x="92" y="70" width="546" height="17" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="100" y="82" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L4</text>
+      <text x="122" y="82" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#0f172a">&lt;assoc=right&gt; ExponentiationExpr: expr ** expr</text>
+      <text x="646" y="82" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#1e3a5f">RIGHT</text>
+      <!-- L5 -->
+      <rect x="92" y="90" width="546" height="17" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="102" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L5</text>
+      <text x="122" y="102" font-family="Consolas,monospace" font-size="8" fill="#0f172a">MultiplicativeExpr: expr ( * | / | % ) expr</text>
+      <text x="646" y="102" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L6 -->
+      <rect x="92" y="110" width="546" height="17" rx="3" fill="#e8eef5" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="122" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L6</text>
+      <text x="122" y="122" font-family="Consolas,monospace" font-size="8" fill="#0f172a">AdditiveExpr: expr ( + | - ) expr</text>
+      <text x="646" y="122" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L7 -->
+      <rect x="92" y="130" width="546" height="17" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="142" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L7</text>
+      <text x="122" y="142" font-family="Consolas,monospace" font-size="8" fill="#0f172a">Shift (&lt;&lt; &gt;&gt; &gt;&gt;&gt;)  &gt;  Relational (&lt; &gt; &lt;= &gt;= in instanceof)</text>
+      <text x="646" y="142" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L8 -->
+      <rect x="92" y="150" width="546" height="17" rx="3" fill="#e8eef5" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="162" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L8</text>
+      <text x="122" y="162" font-family="Consolas,monospace" font-size="8" fill="#0f172a">EqualityExpr: expr ( == | != | === | !== ) expr</text>
+      <text x="646" y="162" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L9 -->
+      <rect x="92" y="170" width="546" height="17" rx="3" fill="#f1f5f9" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="182" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L9</text>
+      <text x="122" y="182" font-family="Consolas,monospace" font-size="8" fill="#0f172a">Bitwise (&amp;  &gt;  ^  &gt;  |)  &gt;  LogicalAnd (&amp;&amp;)</text>
+      <text x="646" y="182" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L10 -->
+      <rect x="92" y="190" width="546" height="17" rx="3" fill="#e8eef5" stroke="#94a3b8" stroke-width="0.9"/>
+      <text x="100" y="202" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L10</text>
+      <text x="122" y="202" font-family="Consolas,monospace" font-size="8" fill="#0f172a">LogicalOrNullishExpr: expr ( || | ?? ) expr</text>
+      <text x="646" y="202" font-family="Consolas,monospace" font-size="8" fill="#334155">LEFT</text>
+      <!-- L11 (RIGHT) -->
+      <rect x="92" y="210" width="546" height="17" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="100" y="222" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L11</text>
+      <text x="122" y="222" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#0f172a">&lt;assoc=right&gt; TernaryExpr: expr ? expr : expr</text>
+      <text x="646" y="222" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#1e3a5f">RIGHT</text>
+      <!-- L12 (RIGHT) -->
+      <rect x="92" y="230" width="546" height="17" rx="3" fill="#dbeafe" stroke="#1e3a5f" stroke-width="1.2"/>
+      <text x="100" y="242" font-family="Consolas,monospace" font-size="8.2" font-weight="700" fill="#1e3a5f">L12</text>
+      <text x="122" y="242" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#0f172a">&lt;assoc=right&gt; AssignmentExpr: expr assignmentOperator expr (16 ops)</text>
+      <text x="646" y="242" font-family="Consolas,monospace" font-size="8" font-weight="700" fill="#1e3a5f">RIGHT</text>
+    </svg>
+    <div class="fig-caption">الشكل (8) — <code dir="ltr">(ح)</code>: سلّم مستويات الأولوية الـ 12 في قاعدة <code dir="ltr">expression</code> الواحدة (المظلّلة بالأزرق الهادئ تجميعها يميني <code dir="ltr">&lt;assoc=right&gt;</code>).</div>
+  </div>
+
+  <!-- ============================ 6. PARSE TREE & REAL OUTPUTS ============================ -->
+  <h2 class="page-break">6. أمثلة <code dir="ltr">Parse Tree</code> فعلية ونتائج الاختبارات</h2>
+
+  <div class="diagram-box">
+    <svg direction="ltr" viewBox="0 0 740 185" xmlns="http://www.w3.org/2000/svg">
+      <!-- Left Tree: 2 ** 3 ** 2 -->
+      <text x="180" y="18" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#1e3a5f">2 ** 3 ** 2  -&gt;  2 ** (3 ** 2)</text>
+      <line x1="180" y1="54" x2="108" y2="96" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="180" y1="54" x2="252" y2="96" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="252" y1="116" x2="204" y2="152" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="252" y1="116" x2="300" y2="152" stroke="#1e3a5f" stroke-width="1.5"/>
+
+      <rect x="114" y="34" width="132" height="24" rx="4" fill="#dbeafe" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="180" y="50" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" font-weight="700" fill="#1e3a5f">ExponentiationExpr (**)</text>
+
+      <rect x="86" y="92" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="108" y="108" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">2</text>
+
+      <rect x="186" y="92" width="132" height="24" rx="4" fill="#dbeafe" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="252" y="108" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" font-weight="700" fill="#1e3a5f">ExponentiationExpr (**)</text>
+
+      <rect x="182" y="148" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="204" y="164" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">3</text>
+
+      <rect x="278" y="148" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="300" y="164" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">2</text>
+
+      <!-- Vertical separator -->
+      <line x1="370" y1="12" x2="370" y2="174" stroke="#cbd5e1" stroke-width="1" stroke-dasharray="4 3"/>
+
+      <!-- Right Tree: a || b && c -->
+      <text x="556" y="18" text-anchor="middle" font-family="Consolas,monospace" font-size="11" font-weight="700" fill="#1e3a5f">a || b &amp;&amp; c  -&gt;  a || (b &amp;&amp; c)</text>
+      <line x1="556" y1="54" x2="480" y2="96" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="556" y1="54" x2="632" y2="96" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="632" y1="116" x2="584" y2="152" stroke="#1e3a5f" stroke-width="1.5"/>
+      <line x1="632" y1="116" x2="680" y2="152" stroke="#1e3a5f" stroke-width="1.5"/>
+
+      <rect x="484" y="34" width="144" height="24" rx="4" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="556" y="50" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" font-weight="700" fill="#1e3a5f">LogicalOrNullishExpr (||)</text>
+
+      <rect x="458" y="92" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="480" y="108" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">a</text>
+
+      <rect x="568" y="92" width="128" height="24" rx="4" fill="#e8eef5" stroke="#1e3a5f" stroke-width="1.5"/>
+      <text x="632" y="108" text-anchor="middle" font-family="Consolas,monospace" font-size="9.2" font-weight="700" fill="#1e3a5f">LogicalAndExpr (&amp;&amp;)</text>
+
+      <rect x="562" y="148" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="584" y="164" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">b</text>
+
+      <rect x="658" y="148" width="44" height="24" rx="12" fill="#f8fafc" stroke="#1e3a5f" stroke-width="1.3"/>
+      <text x="680" y="164" text-anchor="middle" font-family="Consolas,monospace" font-size="10.5" font-weight="700" fill="#0f172a">c</text>
+    </svg>
+    <div class="fig-caption">الشكل (9): تمثيل مبسّط لنتيجة شجرة التحليل الفعلية للتجميع اليميني (<code dir="ltr">2 ** 3 ** 2</code>) ولأولوية <code dir="ltr">&amp;&amp;</code> على <code dir="ltr">||</code> (<code dir="ltr">a || b &amp;&amp; c</code>).</div>
+  </div>
+
+  <div class="pre-label">مخرج <code dir="ltr">--tree</code> الفعلي للمثالين <code dir="ltr">const m = a.b[0](1);</code> و<code dir="ltr">a = b = 3;</code> (جزء حرفي من التشغيل)</div>
+  <pre dir="ltr">(variableDeclarator
+  (bindingPattern
+    (identifier m))
+  =
+  (expression#MemberCallExpr
+    (expression#MemberCallExpr
+      (expression#MemberCallExpr
+        (expression#PrimaryExpr ... (identifier a))
+        . (identifierName b))
+      [ (expressionSequence (expression#PrimaryExpr ... (numericLiteral 0))) ])
+    (arguments ( (argument (expression#PrimaryExpr ... (numericLiteral 1))) ))))
+
+(expressionStatement
+  (expressionSequence
+    (expression#AssignmentExpr
+      (expression#PrimaryExpr ... (identifier a))
+      (assignmentOperator =)
+      (expression#AssignmentExpr
+        (expression#PrimaryExpr ... (identifier b))
+        (assignmentOperator =)
+        (expression#PrimaryExpr ... (numericLiteral 3)))))
+  ;)</pre>
+
+  <div class="pre-label">مثال سلبي — خرج التشغيل الحرفي لملف <code dir="ltr">tests\phase2\syntax_errors.js</code> مع <code dir="ltr">--errors-only</code></div>
+  <pre dir="ltr">Lexical Errors: 0
+
+Syntax Errors: 6
+Error at 2, 5 : Unexpected 'let' (expected one of {'function', 'async', 'await', 'yield', 'class', 'super', ...})
+Error at 3, 7 : Unexpected '}' (expected one of {'instanceof', 'in', '&gt;&gt;&gt;=', '===', '!==', '&gt;&gt;&gt;', ...})
+Error at 5, 1 : Missing ';' before 'const'
+Error at 5, 29 : Missing ')' before ';'
+Error at 6, 29 : Invalid syntax near 'function brokenParams(a, b) return'
+Error at 6, 29 : Missing ';' before 'return'</pre>
+  <p style="font-size:8.3pt; color:#475569; margin-top:-4px;">
+    السطر 6 (<code dir="ltr">function brokenParams(a, b) return a;</code>) يولّد خطأً ثانياً ناتجاً عن استرداد <code dir="ltr">ANTLR4</code> (<code dir="ltr">error recovery</code>) بعد تجاوز كلمة <code dir="ltr">function</code> واعتبار <code dir="ltr">brokenParams(a, b)</code> استدعاءً تنقصه <code dir="ltr">;</code>.
+  </p>
+
+  <h3>جدول نتائج الاختبارات الفعلية (المرحلة الثانية)</h3>
+  <table>
+    <tr>
+      <th style="width:36%;">ملف الاختبار</th>
+      <th class="num" style="width:10%;">أخطاء معجمية</th>
+      <th class="num" style="width:10%;">أخطاء نحوية</th>
+      <th class="num" style="width:9%;">كود الخروج</th>
+      <th style="width:35%;">النتيجة / ملاحظات</th>
+    </tr>
+    <tr>
+      <td><code dir="ltr">tests/phase2/valid_statements_and_functions.js</code></td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td><span class="badge-ok">ناجح</span> (تحكم، كلاسات و<code dir="ltr">#private</code>، جميع أشكال التوابع و<code dir="ltr">IIFE</code>)</td>
+    </tr>
+    <tr>
+      <td><code dir="ltr">tests/phase2/precedence_and_associativity.js</code></td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td><span class="badge-ok">ناجح</span> (تغطية المستويات الـ 12 مع <code dir="ltr">--tree</code>)</td>
+    </tr>
+    <tr>
+      <td><code dir="ltr">tests/valid/es2025_basics.js</code></td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td><span class="badge-ok">ناجح</span></td>
+    </tr>
+    <tr>
+      <td><code dir="ltr">tests/special-cases/strings_and_templates.js</code></td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td><span class="badge-ok">ناجح</span></td>
+    </tr>
+    <tr>
+      <td><code dir="ltr">Special_Cases_Part1.js</code> (ملف المعيد الرسمي)</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td><span class="badge-ok">ناجح</span></td>
+    </tr>
+    <tr>
+      <td><code dir="ltr">Model_A_Tests.js</code> (القسم الموجب)</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td class="num">0</td>
+      <td><span class="badge-ok">ناجح</span></td>
+    </tr>
+    <tr>
+      <td><code dir="ltr">tests/phase2/syntax_errors.js</code></td>
+      <td class="num">0</td>
+      <td class="num">6</td>
+      <td class="num">1</td>
+      <td><span class="badge-err">مرفوض كما يجب</span> (توكنز صحيحة بمواضع خاطئة)</td>
+    </tr>
+    <tr>
+      <td>الحالات السلبية الـ 11 في <code dir="ltr">Model_A_Tests.js</code></td>
+      <td class="num">0</td>
+      <td class="num">1–3 لكل حالة</td>
+      <td class="num">1</td>
+      <td><span class="badge-err">11/11 مرفوضة</span> (تفاصيلها أدناه)</td>
+    </tr>
+  </table>
+
+  <h3>نتائج الحالات السلبية الـ 11 من <code dir="ltr">Model_A_Tests.js</code> (كل حالة مفحوصة وحدها)</h3>
+  <table>
+    <tr>
+      <th class="num" style="width:5%;">#</th>
+      <th style="width:27%;">الحالة</th>
+      <th class="num" style="width:9%;">أخطاء نحوية</th>
+      <th style="width:59%;">أول رسالة فعلية من <code dir="ltr">ParserErrorListener</code></th>
+    </tr>
+    <tr><td class="num">1</td><td><code dir="ltr">let = 5;</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 5 : Unexpected '=' (expected one of {'get', 'set', 'from', 'as', 'of', '{', ...})</code></td></tr>
+    <tr><td class="num">2</td><td><code dir="ltr">if (activeUser) } {</code></td><td class="num">2</td><td><code dir="ltr">Error at 1, 17 : Unexpected extra '}' (expected one of {'var', 'let', 'const', 'function', 'async', 'await', ...})</code></td></tr>
+    <tr><td class="num">3</td><td><code dir="ltr">let badBin = 1 + * 2;</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 18 : Unexpected extra '*' (expected one of {'function', 'async', 'await', 'yield', 'class', 'super', ...})</code></td></tr>
+    <tr><td class="num">4</td><td><code dir="ltr">let badPow = 2 ** 3 **;</code></td><td class="num">2</td><td><code dir="ltr">Error at 1, 23 : Invalid syntax near '**;'</code></td></tr>
+    <tr><td class="num">5</td><td><code dir="ltr">let badAssign = x = ;</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 21 : Unexpected ';' (expected one of {'function', 'async', 'await', 'yield', 'class', 'super', ...})</code></td></tr>
+    <tr><td class="num">6</td><td><code dir="ltr">function ( { }</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 15 : Unexpected end of file (expected one of {')', ','})</code></td></tr>
+    <tr><td class="num">7</td><td><code dir="ltr">let badArr = prices[0;</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 22 : Missing ']' before ';'</code></td></tr>
+    <tr><td class="num">8</td><td><code dir="ltr">let badTern = activeUser ? 1;</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 29 : Unexpected ';' (expected one of {'instanceof', 'in', '&gt;&gt;&gt;=', '===', '!==', '&gt;&gt;&gt;', ...})</code></td></tr>
+    <tr><td class="num">9</td><td><code dir="ltr">if () { x = 1; }</code></td><td class="num">3</td><td><code dir="ltr">Error at 1, 5 : Unexpected extra ')' (expected one of {'function', 'async', 'await', 'yield', 'class', 'super', ...})</code></td></tr>
+    <tr><td class="num">10</td><td><code dir="ltr">for (let i = 0) { x++; }</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 15 : Unexpected ')' (expected one of {'instanceof', 'in', '&gt;&gt;&gt;=', '===', '!==', '&gt;&gt;&gt;', ...})</code></td></tr>
+    <tr><td class="num">11</td><td><code dir="ltr">do { x++; };</code></td><td class="num">1</td><td><code dir="ltr">Error at 1, 12 : Unexpected ';' (expected 'while')</code></td></tr>
+  </table>
+  <p style="font-size:8.4pt; color:#475569; margin-top:-4px;">
+    للتبسيط، في الحالتين 8 و10 كان الرمز المتوقع الفعلي (<code dir="ltr">':'</code> و<code dir="ltr">';'</code>) يأتي بعد أول 6 عناصر من قائمة التوقعات المختصرة، وفي الحالة 6 وصل الكشف إلى <code dir="ltr">EOF</code> لأن <code dir="ltr">{ }</code> فُسّرت مؤقتاً ككائن داخل قائمة المعاملات. جميع الحالات الـ 11 سُجّل فيها <code dir="ltr">Lexical Errors: 0</code>.
+  </p>
+
+  <p style="font-size:8.6pt; color:#475569; margin-top:10px; border-top:1px solid #cbd5e1; padding-top:6px;">
+    ملاحظة عن تشغيل <code dir="ltr">tests\errors\*</code> في المرحلة الثانية: عند مرور ملف يحتوي خطأً معجمياً إلى <code dir="ltr">JSParser</code>، يُطبع عدد الأخطاء المعجمية أولاً ثم يتبعها خطأ نحوي مترتّب على نفس التوكن الخاطئ (مثلاً <code dir="ltr">strings_and_chars.js</code> يعطي 4 معجمية و4 نحوية، و<code dir="ltr">unclosed_comment.js</code> يعطي 1 معجمي و1 نحوي، و<code dir="ltr">unclosed_template.js</code> يعطي 1 معجمي و1 نحوي).
+  </p>
+
+</body>
+</html>

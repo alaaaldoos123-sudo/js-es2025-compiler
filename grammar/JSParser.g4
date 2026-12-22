@@ -2,9 +2,6 @@ parser grammar JSParser;
 
 options { tokenVocab = JSLexer; }
 
-// =============================================================================
-// Program & Statements
-// =============================================================================
 
 program
     : statement* EOF
@@ -50,9 +47,6 @@ labeledStatement
     : identifier COLON statement
     ;
 
-// =============================================================================
-// Variables & Destructuring Bindings
-// =============================================================================
 
 variableStatement
     : variableDeclaration SEMI
@@ -502,9 +496,6 @@ numericLiteral
     | BIGINT
     ;
 
-// =============================================================================
-// Identifiers & Keyword Property Names
-// =============================================================================
 
 identifier
     : IDENTIFIER
