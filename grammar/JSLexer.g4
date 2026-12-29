@@ -1,7 +1,7 @@
 lexer grammar JSLexer;
 
-//(نضعها قبل المعرّفات لكي لا تُقرأ كأسماء متغيرات) 1. الكلمات المحجوزة والقيم الثابتة طبعا هون حاولنا نضمن كل الكلمات المحجوزة في جافا سكربت
-// المتغيرات والتوابع والعمليات غير المتزامبة
+// 1. Reserved keywords (defined before IDENTIFIER to take precedence)
+// Variables, functions, and async/generator keywords
 VAR        : 'var' ;
 LET        : 'let' ;
 CONST      : 'const' ;
@@ -10,7 +10,7 @@ ASYNC      : 'async' ;
 AWAIT      : 'await' ;
 YIELD      : 'yield' ;
 
-// هي هون الكلاسات والبرمجة غرضية التوجه
+// Classes and object-oriented keywords
 CLASS      : 'class' ;
 EXTENDS    : 'extends' ;
 SUPER      : 'super' ;
@@ -20,14 +20,14 @@ SET        : 'set' ;
 THIS       : 'this' ;
 NEW        : 'new' ;
 
-// عندنا هون الاستيرات والتصدير (Modules)
+// ES Modules (import / export)
 IMPORT     : 'import' ;
 EXPORT     : 'export' ;
 DEFAULT    : 'default' ;
 FROM       : 'from' ;
 AS         : 'as' ;
 
-//هون تعليمات التحكم بالمسار والشروط والحلقات
+// Control flow statements
 IF         : 'if' ;
 ELSE       : 'else' ;
 SWITCH     : 'switch' ;
@@ -47,7 +47,7 @@ TRY        : 'try' ;
 CATCH      : 'catch' ;
 FINALLY    : 'finally' ;
 
-// العمليات المكتوبة ككلمات محجوزة
+// Keyword operators
 DELETE     : 'delete' ;
 TYPEOF     : 'typeof' ;
 INSTANCEOF : 'instanceof' ;
@@ -55,7 +55,7 @@ IN         : 'in' ;
 OF         : 'of' ;
 VOID       : 'void' ;
 
-// كلمات محجوزة للاستخدام المستقبلي والوضع الصارم
+// Future reserved & strict-mode keywords
 ENUM       : 'enum' ;
 IMPLEMENTS : 'implements' ;
 INTERFACE  : 'interface' ;
@@ -64,23 +64,23 @@ PRIVATE    : 'private' ;
 PROTECTED  : 'protected' ;
 PUBLIC     : 'public' ;
 
-// 2. القيم المنطقية والقيم الفارغة (عرفناها  كمانً قبل المعرّفات)
+// 2. Boolean and nullish literals (defined before IDENTIFIER)
 TRUE      : 'true' ;
 FALSE     : 'false' ;
 NULL      : 'null' ;
 UNDEFINED : 'undefined' ;
 
-// 3. التعليقات والمسافات الفارغة (نوجّهها للقناة المخفية HIDDEN مشان نتجاهلها في المرحلة الثانية)
+// 3. Comments and whitespace (routed to HIDDEN channel for parser consumption)
 SINGLE_LINE_COMMENT : '//' ~[\r\n\u2028\u2029]* -> channel(HIDDEN) ;
 MULTI_LINE_COMMENT : '/*' .*? '*/'                        -> channel(HIDDEN) ;
 UNCLOSED_COMMENT   : '/*' ( ~'*' | '*'+ ~[*/] )* '*'* EOF ;
 
 WS : [ \t\r\n\f\u000B\u00A0\u2028\u2029]+ -> channel(HIDDEN) ;
 
-// 4. العمليات الحسابية والمنطقية وعلامات الترقيم (مرتبة من الأطول للأقصر مشان نمنع التقطيع الخاطئ)
+// 4. Operators and punctuation (ordered longest-first to enforce maximal munch)
 UNSIGNED_RIGHT_SHIFT_ASSIGN : '>>>=' ;
 
-    STRICT_EQUAL         : '===' ;
+STRICT_EQUAL         : '===' ;
 STRICT_NOT_EQUAL     : '!==' ;
 UNSIGNED_RIGHT_SHIFT : '>>>' ;
 LEFT_SHIFT_ASSIGN    : '<<=' ;
@@ -140,7 +140,7 @@ BIT_OR               : '|' ;
 BIT_XOR              : '^' ;
 
 
-// 5. الأرقام بجميع صيغها (صحيحة، عشرية، علمية، ست عشرية، ثمانية، ثنائية، وكبيرة BigInt)
+// 5. Numeric literals (integer, float, scientific, hex, octal, binary, BigInt)
 BIGINT
     : DecIntLiteral 'n'
     | '0' [xX] HexDigits 'n'
@@ -160,7 +160,7 @@ FLOAT
 
 INTEGER : DecIntLiteral ;
 
-// 6. السلاسل النصية أحادية السطر (مع دعم محارف الهروب واستمرارية السطر عبر \)
+// 6. Single-line string literals (with escapes and line continuations)
 STRING
     : '"'  DoubleStringChar* '"'
     | '\'' SingleStringChar* '\''
@@ -171,17 +171,17 @@ UNCLOSED_STRING
     | '\'' SingleStringChar* '\\'?
     ;
 
-// 7. القوالب النصية متعددة الأسطر (Template Literals) باستخدام وضع مستقل
+// 7. Template literals (multiline strings with embedded ${...} expressions)
 TEMPLATE_OPEN : '`' -> pushMode(TEMPLATE) ;
 
-// 8. المعرّفات وأسماء المتغيرات والحقول الخاصة
+// 8. Identifiers and private class fields
 IDENTIFIER         : IdentifierStart IdentifierPart* ;
 PRIVATE_IDENTIFIER : '#' IdentifierStart IdentifierPart* ;
 
-// 9. القاعدة الشاملة لالتقاط أي محرف غريب أو غير مسموح كخطأ معجمي
+// 9. Catch-all rule for invalid characters (reported as lexical errors)
 UNEXPECTED_CHAR : . ;
 
-// الأجزاء المساعدة (Fragments) لتنظيم القواعد ومنع التكرار
+// Helper fragments
 fragment DecDigit      : [0-9] ;
 fragment NonZeroDigit  : [1-9] ;
 fragment DecDigits     : DecDigit ('_'? DecDigit)* ;
@@ -216,7 +216,7 @@ fragment SingleStringChar
 fragment IdentifierStart : [a-zA-Z_$\p{L}] ;
 fragment IdentifierPart  : [a-zA-Z0-9_$\p{L}\p{Mn}\p{Mc}\p{Nd}\p{Pc}] ;
 
-// وضع القوالب النصية  لمعالجة النصوص متعددة الأسطر والتعابير المضمنة
+// Dedicated lexer mode for template literals and nested ${...} expressions
 mode TEMPLATE;
 
 TEMPLATE_CLOSE     : '`'  -> popMode ;

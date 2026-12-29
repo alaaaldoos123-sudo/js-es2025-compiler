@@ -1,5 +1,6 @@
 package compiler;
 
+import ast.ASTNode;
 import generated.JSLexer;
 import generated.JSParser;
 import org.antlr.v4.runtime.CharStream;
@@ -23,15 +24,15 @@ import java.util.Arrays;
 import java.util.Deque;
 import java.util.List;
 
-/**
- * CLI driver for the ECMAScript 2025 Compiler Frontend (Phase 1 Lexer & Phase 2 Parser).
- */
 public class Main {
 
     public static void main(String[] args) {
         boolean lexerOnly = false;
         boolean parseMode = false;
         boolean showTree = false;
+        boolean showAst = false;
+        boolean checkScope = false;
+        boolean strictScope = false;
         boolean showWhitespace = false;
         boolean showComments = false;
         boolean errorsOnly = false;
@@ -46,6 +47,12 @@ public class Main {
                 case "--lexer-only" -> lexerOnly = true;
                 case "--parse" -> parseMode = true;
                 case "--tree" -> showTree = true;
+                case "--ast" -> showAst = true;
+                case "--check-scope" -> checkScope = true;
+                case "--strict-scope" -> {
+                    checkScope = true;
+                    strictScope = true;
+                }
                 case "--show-ws" -> showWhitespace = true;
                 case "--show-comments" -> showComments = true;
                 case "--errors-only" -> errorsOnly = true;
@@ -58,8 +65,11 @@ public class Main {
             System.exit(1);
         }
 
-        boolean runParser = !lexerOnly || parseMode || showTree;
-        boolean printTree = showTree || (!lexerOnly && !parseMode);
+        boolean explicitMode = lexerOnly || parseMode || showTree || showAst;
+        boolean runParser = !lexerOnly || parseMode || showTree || showAst || checkScope;
+        boolean printTree = showTree;
+        boolean printAst = showAst || !explicitMode;
+        boolean buildAst = printAst || checkScope;
 
         boolean allSucceeded = true;
         for (int i = 0; i < inputFiles.size(); i++) {
@@ -71,6 +81,10 @@ public class Main {
                     inputFiles.size() > 1,
                     runParser,
                     printTree,
+                    buildAst,
+                    printAst,
+                    checkScope,
+                    strictScope,
                     showWhitespace,
                     showComments,
                     errorsOnly
@@ -87,6 +101,10 @@ public class Main {
             boolean printHeader,
             boolean runParser,
             boolean printTree,
+            boolean buildAst,
+            boolean printAst,
+            boolean checkScope,
+            boolean strictScope,
             boolean showWhitespace,
             boolean showComments,
             boolean errorsOnly
@@ -139,7 +157,7 @@ public class Main {
         parser.removeErrorListeners();
         parser.addErrorListener(parserErrorListener);
 
-        ParseTree tree = parser.program();
+        ParseTree tree = parser.prog();
 
         if (printTree && !errorsOnly) {
             System.out.println();
@@ -150,7 +168,32 @@ public class Main {
 
         System.out.println();
         parserErrorListener.printErrors(System.out);
-        return !lexerErrorListener.hasErrors() && !parserErrorListener.hasErrors();
+
+        if (lexerErrorListener.hasErrors() || parserErrorListener.hasErrors()) {
+            return false;
+        }
+
+        if (buildAst) {
+            ASTBuilderVisitor visitor = new ASTBuilderVisitor();
+            ASTNode ast = visitor.visit(tree);
+
+            if (printAst && !errorsOnly && ast != null) {
+                System.out.println();
+                System.out.println("Abstract Syntax Tree (AST)");
+                System.out.println("---");
+                System.out.println(ast.prettyPrint(""));
+            }
+
+            if (checkScope && ast != null) {
+                ScopeChecker scopeChecker = new ScopeChecker(strictScope);
+                scopeChecker.check(ast);
+                System.out.println();
+                scopeChecker.printErrors(System.out);
+                return !scopeChecker.hasErrors();
+            }
+        }
+
+        return true;
     }
 
     private static void printParseTree(ParseTree tree, List<String> ruleNames, PrintStream out) {
@@ -289,12 +332,10 @@ public class Main {
                         String.format("Invalid or unexpected token ('%s')", formatOffendingChar(text))
                 );
                 default -> {
-                    // Valid token
                 }
             }
         }
 
-        // Catch edge case where template opened (` or `${expr}`) ends immediately at EOF
         if (!sawUnclosedTemplateToken && (lexer._mode != Lexer.DEFAULT_MODE || !openTemplates.isEmpty())) {
             while (!openTemplates.isEmpty()) {
                 Token opener = openTemplates.pop();
@@ -322,12 +363,15 @@ public class Main {
     private static void printUsage() {
         System.out.println("Usage: java -cp <out;antlr.jar> compiler.Main [options] <file1.js> [file2.js ...]");
         System.out.println("Options:");
-        System.out.println("  --lexer-only    Run Phase 1 lexical analysis only (print token stream & lexical errors)");
-        System.out.println("  --parse         Run Phase 1 & Phase 2 parsing and print error summaries only");
-        System.out.println("  --tree          Run Phase 1 & Phase 2 parsing and print the indented Parse Tree");
+        System.out.println("  --lexer-only    Run lexical analysis only (print token stream & lexical errors)");
+        System.out.println("  --parse         Run lexical & syntactic analysis and print error summaries only");
+        System.out.println("  --tree          Run parser and print the indented ANTLR Parse Tree");
+        System.out.println("  --ast           Build and print the ESTree Abstract Syntax Tree (default when valid)");
+        System.out.println("  --check-scope   Run semantic scope analysis (undeclared / duplicate bindings)");
+        System.out.println("  --strict-scope  Run --check-scope without pre-seeded standard JS globals");
         System.out.println("  --show-ws       Include whitespace (WS) tokens in --lexer-only output");
         System.out.println("  --show-comments Include comment tokens in --lexer-only output");
-        System.out.println("  --errors-only   Suppress token table / Parse Tree output and show only errors");
+        System.out.println("  --errors-only   Suppress token table / Parse Tree / AST output and show only errors");
         System.out.println("  -h, --help      Show this help message");
     }
 }

@@ -8,10 +8,6 @@ import java.io.PrintStream;
 import java.util.List;
 import java.util.Set;
 
-/**
- * Formats the Phase 1 token stream using the specification's output template.
- * Prints DEFAULT-channel tokens while filtering out whitespace and comments by default.
- */
 public class TokenFormatter {
 
     private static final Set<Integer> ERROR_TOKEN_TYPES = Set.of(
@@ -44,9 +40,6 @@ public class TokenFormatter {
         this.includeComments = includeComments;
     }
 
-    /**
-     * Prints all valid tokens in the required single-line format to the target stream.
-     */
     public void printTokens(List<? extends Token> tokens, PrintStream out) {
         out.println("Tokens Found");
         out.println("---");

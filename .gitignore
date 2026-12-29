@@ -15,10 +15,16 @@ grammar/*.interp
 gen/
 
 ### IntelliJ IDEA ###
-.idea/workspace.xml
-.idea/shelf/
+.idea/
+*.iml
 *.iws
 .kotlin
+
+### Local Academic Reports & Generated Test Outputs ###
+docs/*_Report.html
+docs/*_Report.pdf
+docs/Viva_Study_Guide.md
+tests/phase3/outputs/
 
 ### Eclipse ###
 .apt_generated

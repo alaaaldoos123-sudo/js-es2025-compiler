@@ -12,10 +12,6 @@ import java.util.List;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
-/**
- * Collects and formats syntactic errors with exact 1-based (Line, Column) coordinates.
- * Rewrites ANTLR4's default messages into clear, human-readable diagnostics.
- */
 public class ParserErrorListener extends BaseErrorListener {
 
     private static final Pattern MISSING_PATTERN =
@@ -28,18 +24,12 @@ public class ParserErrorListener extends BaseErrorListener {
             Pattern.compile("^no viable alternative at input (.+)$");
     private static final int MAX_EXPECTED_SET_ITEMS = 6;
 
-    /**
-     * Immutable representation of a single syntax error.
-     */
     public record SyntaxError(
             int line,
             int column,
             String offendingToken,
             String message
     ) {
-        /**
-         * Formats this error in the specification's output format.
-         */
         public String format() {
             return String.format("Error at %d, %d : %s", line, column, message);
         }
@@ -73,9 +63,6 @@ public class ParserErrorListener extends BaseErrorListener {
         return Collections.unmodifiableList(errors);
     }
 
-    /**
-     * Always prints the syntax error count header and any recorded errors to the target stream.
-     */
     public void printErrors(PrintStream out) {
         out.printf("Syntax Errors: %d%n", errors.size());
         for (SyntaxError error : errors) {

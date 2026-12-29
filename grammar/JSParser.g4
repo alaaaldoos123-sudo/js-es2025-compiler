@@ -3,517 +3,505 @@ parser grammar JSParser;
 options { tokenVocab = JSLexer; }
 
 
-program
-    : statement* EOF
+prog
+    : statement* EOF                                                                      #Program
     ;
 
 statement
-    : blockStatement
-    | variableStatement
-    | emptyStatement
-    | ifStatement
-    | switchStatement
-    | forStatement
-    | whileStatement
-    | doWhileStatement
-    | withStatement
-    | continueStatement
-    | breakStatement
-    | returnStatement
-    | throwStatement
-    | tryStatement
-    | debuggerStatement
-    | functionDeclaration
-    | classDeclaration
-    | importDeclaration
-    | exportDeclaration
-    | labeledStatement
-    | expressionStatement
+    : blockStmt                                                                           #StmtBlock
+    | varStmt                                                                             #StmtVariable
+    | emptyStmt                                                                           #StmtEmpty
+    | ifStmt                                                                              #StmtIf
+    | switchStmt                                                                          #StmtSwitch
+    | forStmt                                                                             #StmtFor
+    | whileStmt                                                                           #StmtWhile
+    | doWhileStmt                                                                         #StmtDoWhile
+    | withStmt                                                                            #StmtWith
+    | continueStmt                                                                        #StmtContinue
+    | breakStmt                                                                           #StmtBreak
+    | returnStmt                                                                          #StmtReturn
+    | throwStmt                                                                           #StmtThrow
+    | tryStmt                                                                             #StmtTry
+    | debuggerStmt                                                                        #StmtDebugger
+    | funcDecl                                                                            #StmtFunction
+    | classDecl                                                                           #StmtClass
+    | importDecl                                                                          #StmtImport
+    | exportDecl                                                                          #StmtExport
+    | labeledStmt                                                                         #StmtLabeled
+    | exprStmt                                                                            #StmtExpression
     ;
 
-blockStatement
-    : LBRACE statement* RBRACE
+blockStmt
+    : LBRACE statement* RBRACE                                                            #BlockStatement
     ;
 
-emptyStatement
-    : SEMI
+emptyStmt
+    : SEMI                                                                                #EmptyStatement
     ;
 
-expressionStatement
-    : expressionSequence SEMI
+exprStmt
+    : expressionSequence SEMI                                                             #ExpressionStatement
     ;
 
-labeledStatement
-    : identifier COLON statement
+labeledStmt
+    : label=ident COLON body=statement                                                    #LabeledStatement
     ;
 
 
-variableStatement
-    : variableDeclaration SEMI
+varStmt
+    : varDecl SEMI                                                                        #VarStatement
     ;
 
-variableDeclaration
-    : variableModifier variableDeclaratorList
+varDecl
+    : varModifier varDeclaratorList                                                       #VariableDeclaration
     ;
 
-variableModifier
-    : VAR
-    | LET
-    | CONST
+varModifier
+    : kind=(VAR | LET | CONST)                                                            #VariableModifier
     ;
 
-variableDeclaratorList
-    : variableDeclarator (COMMA variableDeclarator)*
+varDeclaratorList
+    : varDeclarator (COMMA varDeclarator)*                                                #VariableDeclaratorList
     ;
 
-variableDeclarator
-    : bindingPattern (ASSIGN expression)?
+varDeclarator
+    : id=bindingPattern (ASSIGN init=expression)?                                         #VariableDeclarator
     ;
 
 bindingPattern
-    : identifier
-    | arrayBindingPattern
-    | objectBindingPattern
+    : ident                                                                               #BindingIdent
+    | arrayBindingPat                                                                     #BindingArray
+    | objectBindingPat                                                                    #BindingObject
     ;
 
-arrayBindingPattern
-    : LBRACK COMMA* RBRACK
-    | LBRACK COMMA* restBindingElement RBRACK
-    | LBRACK COMMA* bindingElement (COMMA+ bindingElement)* (COMMA+ restBindingElement | COMMA*) RBRACK
+arrayBindingPat
+    : LBRACK items+=arrayBindingItem* tail=arrayBindingTail? RBRACK                       #ArrayPattern
     ;
 
-objectBindingPattern
-    : LBRACE RBRACE
-    | LBRACE bindingProperty (COMMA bindingProperty)* COMMA? RBRACE
-    | LBRACE (bindingProperty COMMA)* restBindingElement RBRACE
+arrayBindingItem
+    : elem=bindingElement COMMA                                                           #ArrayBindingElem
+    | COMMA                                                                               #ArrayBindingHole
+    ;
+
+arrayBindingTail
+    : bindingElement                                                                      #ArrayBindingTailElem
+    | restBindingElem                                                                     #ArrayBindingTailRest
+    ;
+
+objectBindingPat
+    : LBRACE RBRACE                                                                       #ObjectPatternEmpty
+    | LBRACE props+=bindingProperty (COMMA props+=bindingProperty)* COMMA? RBRACE         #ObjectPatternProps
+    | LBRACE (props+=bindingProperty COMMA)* rest=restBindingElem RBRACE                  #ObjectPatternRest
     ;
 
 bindingProperty
-    : propertyName COLON bindingElement
-    | identifier (ASSIGN expression)?
+    : key=propertyName COLON val=bindingElement                                           #BindingPropKeyValue
+    | id=ident (ASSIGN defaultVal=expression)?                                            #BindingPropShorthand
     ;
 
 bindingElement
-    : bindingPattern (ASSIGN expression)?
+    : target=bindingPattern (ASSIGN defaultVal=expression)?                               #BindingElem
     ;
 
-restBindingElement
-    : SPREAD bindingPattern
+restBindingElem
+    : SPREAD arg=bindingPattern                                                           #RestElement
     ;
 
-// =============================================================================
-// Control Flow & Error Handling
-// =============================================================================
-
-ifStatement
-    : IF LPAREN expressionSequence RPAREN statement (ELSE statement)?
+ifStmt
+    : IF LPAREN test=expressionSequence RPAREN consequent=statement (ELSE alternate=statement)? #IfStatement
     ;
 
-switchStatement
-    : SWITCH LPAREN expressionSequence RPAREN LBRACE caseClause* defaultClause? caseClause* RBRACE
+switchStmt
+    : SWITCH LPAREN disc=expressionSequence RPAREN
+      LBRACE before+=caseClause* def=defaultClause? after+=caseClause* RBRACE             #SwitchStatement
     ;
 
 caseClause
-    : CASE expressionSequence COLON statement*
+    : CASE test=expressionSequence COLON consequent+=statement*                           #SwitchCaseClause
     ;
 
 defaultClause
-    : DEFAULT COLON statement*
+    : DEFAULT COLON consequent+=statement*                                                #SwitchDefaultClause
     ;
 
-forStatement
-    : FOR AWAIT LPAREN forInOfTarget OF expressionSequence RPAREN statement
-    | FOR LPAREN forHeader RPAREN statement
-    ;
-
-forHeader
-    : forInOfTarget (IN | OF) expressionSequence
-    | variableDeclaration? SEMI expressionSequence? SEMI expressionSequence?
-    | expressionSequence SEMI expressionSequence? SEMI expressionSequence?
+forStmt
+    : FOR AWAIT LPAREN left=forInOfTarget OF right=expressionSequence RPAREN body=statement                 #ForAwaitOfStatement
+    | FOR LPAREN left=forInOfTarget IN right=expressionSequence RPAREN body=statement                       #ForInStatement
+    | FOR LPAREN left=forInOfTarget OF right=expressionSequence RPAREN body=statement                       #ForOfStatement
+    | FOR LPAREN init=varDecl? SEMI test=expressionSequence? SEMI update=expressionSequence? RPAREN body=statement #ForVarStatement
+    | FOR LPAREN init=expressionSequence SEMI test=expressionSequence? SEMI update=expressionSequence? RPAREN body=statement #ForExprStatement
     ;
 
 forInOfTarget
-    : variableModifier bindingPattern
-    | bindingPattern
-    | (identifier | THIS | LPAREN expressionSequence RPAREN) (DOT (identifierName | PRIVATE_IDENTIFIER) | LBRACK expressionSequence RBRACK)+
-    | LPAREN expressionSequence RPAREN
+    : varModifier bindingPattern                                                          #ForTargetVarDecl
+    | bindingPattern                                                                      #ForTargetPattern
+    | base=forTargetBase steps+=forTargetStep+                                            #ForTargetMember
+    | LPAREN expressionSequence RPAREN                                                    #ForTargetParen
     ;
 
-whileStatement
-    : WHILE LPAREN expressionSequence RPAREN statement
+forTargetBase
+    : ident                                                                               #ForTargetBaseIdent
+    | THIS                                                                                #ForTargetBaseThis
+    | LPAREN expressionSequence RPAREN                                                    #ForTargetBaseParen
     ;
 
-doWhileStatement
-    : DO statement WHILE LPAREN expressionSequence RPAREN SEMI
+forTargetStep
+    : DOT prop=memberProperty                                                             #ForTargetDotStep
+    | LBRACK index=expressionSequence RBRACK                                              #ForTargetBracketStep
     ;
 
-withStatement
-    : WITH LPAREN expressionSequence RPAREN statement
+whileStmt
+    : WHILE LPAREN test=expressionSequence RPAREN body=statement                          #WhileStatement
     ;
 
-continueStatement
-    : CONTINUE identifier? SEMI
+doWhileStmt
+    : DO body=statement WHILE LPAREN test=expressionSequence RPAREN SEMI                  #DoWhileStatement
     ;
 
-breakStatement
-    : BREAK identifier? SEMI
+withStmt
+    : WITH LPAREN obj=expressionSequence RPAREN body=statement                            #WithStatement
     ;
 
-returnStatement
-    : RETURN expressionSequence? SEMI
+continueStmt
+    : CONTINUE label=ident? SEMI                                                          #ContinueStatement
     ;
 
-throwStatement
-    : THROW expressionSequence SEMI
+breakStmt
+    : BREAK label=ident? SEMI                                                             #BreakStatement
     ;
 
-tryStatement
-    : TRY blockStatement catchClause finallyClause?
-    | TRY blockStatement finallyClause
+returnStmt
+    : RETURN arg=expressionSequence? SEMI                                                 #ReturnStatement
     ;
 
-catchClause
-    : CATCH (LPAREN bindingPattern RPAREN)? blockStatement
+throwStmt
+    : THROW arg=expressionSequence SEMI                                                   #ThrowStatement
+    ;
+
+tryStmt
+    : TRY block=blockStmt handler=catchClauseRule finalizer=finallyClause?                #TryCatchStatement
+    | TRY block=blockStmt finalizer=finallyClause                                         #TryFinallyStatement
+    ;
+
+catchClauseRule
+    : CATCH (LPAREN param=bindingPattern RPAREN)? body=blockStmt                          #CatchClause
     ;
 
 finallyClause
-    : FINALLY blockStatement
+    : FINALLY body=blockStmt                                                              #FinallyBlock
     ;
 
-debuggerStatement
-    : DEBUGGER SEMI
+debuggerStmt
+    : DEBUGGER SEMI                                                                       #DebuggerStatement
     ;
 
-// =============================================================================
-// Functions (Declarations, Expressions, Arrows, Async, Generators)
-// =============================================================================
-
-functionDeclaration
-    : ASYNC? FUNCTION STAR? identifier formalParameters functionBody
+funcDecl
+    : isAsync=ASYNC? FUNCTION isGen=STAR? id=ident params=formalParameters body=functionBody #FunctionDeclaration
     ;
 
-functionExpression
-    : ASYNC? FUNCTION STAR? identifier? formalParameters functionBody
+funcExpr
+    : isAsync=ASYNC? FUNCTION isGen=STAR? id=ident? params=formalParameters body=functionBody #FunctionExpression
     ;
 
-arrowFunction
-    : ASYNC? arrowParameters ARROW (functionBody | expression)
+arrowFunc
+    : isAsync=ASYNC? params=arrowParameters ARROW body=functionBody                       #ArrowFunctionBlock
+    | isAsync=ASYNC? params=arrowParameters ARROW body=expression                         #ArrowFunctionExprBody
     ;
 
 arrowParameters
-    : identifier
-    | formalParameters
+    : ident                                                                               #ArrowParamIdent
+    | formalParameters                                                                    #ArrowParamList
     ;
 
 formalParameters
-    : LPAREN RPAREN
-    | LPAREN restParameter RPAREN
-    | LPAREN formalParameter (COMMA formalParameter)* (COMMA restParameter | COMMA?) RPAREN
+    : LPAREN RPAREN                                                                       #FormalParamsEmpty
+    | LPAREN rest=restParameter RPAREN                                                    #FormalParamsRestOnly
+    | LPAREN params+=formalParameter (COMMA params+=formalParameter)* (COMMA rest=restParameter | COMMA?) RPAREN #FormalParamsList
     ;
 
 formalParameter
-    : bindingPattern (ASSIGN expression)?
+    : target=bindingPattern (ASSIGN defaultVal=expression)?                               #FormalParam
     ;
 
 restParameter
-    : SPREAD bindingPattern
+    : SPREAD arg=bindingPattern                                                           #RestParam
     ;
 
 functionBody
-    : LBRACE statement* RBRACE
+    : LBRACE statement* RBRACE                                                            #FunctionBlockBody
     ;
 
-// =============================================================================
-// Classes
-// =============================================================================
 
-classDeclaration
-    : CLASS identifier (EXTENDS expression)? classBody
+classDecl
+    : CLASS id=ident (EXTENDS superClass=expression)? body=classBodyRule                  #ClassDeclaration
     ;
 
-classExpression
-    : CLASS identifier? (EXTENDS expression)? classBody
+classExpr
+    : CLASS id=ident? (EXTENDS superClass=expression)? body=classBodyRule                 #ClassExpression
     ;
 
-classBody
-    : LBRACE classElement* RBRACE
+classBodyRule
+    : LBRACE classElement* RBRACE                                                         #ClassBody
     ;
 
 classElement
-    : STATIC blockStatement                                                   #ClassStaticBlock
-    | STATIC? ASYNC? STAR? classElementName formalParameters functionBody     #ClassMethod
-    | STATIC? GET classElementName LPAREN RPAREN functionBody                 #ClassGetter
-    | STATIC? SET classElementName LPAREN formalParameter RPAREN functionBody #ClassSetter
-    | STATIC? classElementName (ASSIGN expression)? SEMI                      #ClassField
-    | SEMI                                                                    #ClassEmptyElement
+    : STATIC blockStmt                                                                    #ClassStaticBlock
+    | isStatic=STATIC? isAsync=ASYNC? isGen=STAR? key=classElementName params=formalParameters body=functionBody #ClassMethod
+    | isStatic=STATIC? GET key=classElementName LPAREN RPAREN body=functionBody           #ClassGetter
+    | isStatic=STATIC? SET key=classElementName LPAREN param=formalParameter RPAREN body=functionBody #ClassSetter
+    | isStatic=STATIC? key=classElementName (ASSIGN init=expression)? SEMI                #ClassField
+    | SEMI                                                                                #ClassEmptyElement
     ;
 
 classElementName
-    : identifierName
-    | PRIVATE_IDENTIFIER
-    | STRING
-    | numericLiteral
-    | LBRACK expressionSequence RBRACK
+    : identifierName                                                                      #ClassElemNameIdent
+    | PRIVATE_IDENTIFIER                                                                  #ClassElemNamePrivate
+    | STRING                                                                              #ClassElemNameString
+    | numericLit                                                                          #ClassElemNameNumber
+    | LBRACK expressionSequence RBRACK                                                    #ClassElemNameComputed
     ;
 
-// =============================================================================
-// Modules (Import / Export)
-// =============================================================================
 
-importDeclaration
-    : IMPORT STRING SEMI                                                      #ImportSideEffect
-    | IMPORT importClause FROM STRING SEMI                                    #ImportFrom
+importDecl
+    : IMPORT source=STRING SEMI                                                           #ImportSideEffect
+    | IMPORT clause=importClause FROM source=STRING SEMI                                  #ImportFrom
     ;
 
 importClause
-    : identifier (COMMA (namespaceImport | namedImports))?
-    | namespaceImport
-    | namedImports
+    : defId=ident (COMMA (ns=namespaceImport | named=namedImports))?                      #ImportDefaultClause
+    | ns=namespaceImport                                                                  #ImportNamespaceClause
+    | named=namedImports                                                                  #ImportNamedClause
     ;
 
 namespaceImport
-    : STAR AS identifier
+    : STAR AS local=ident                                                                 #ImportNamespaceSpec
     ;
 
 namedImports
-    : LBRACE RBRACE
-    | LBRACE importSpecifier (COMMA importSpecifier)* COMMA? RBRACE
+    : LBRACE RBRACE                                                                       #NamedImportsEmpty
+    | LBRACE specs+=importSpec (COMMA specs+=importSpec)* COMMA? RBRACE                   #NamedImportsList
     ;
 
-importSpecifier
-    : moduleExportName AS identifier
-    | identifier
+importSpec
+    : imported=moduleExportName AS local=ident                                            #ImportSpecAlias
+    | local=ident                                                                         #ImportSpecLocal
     ;
 
-exportDeclaration
-    : EXPORT STAR (AS moduleExportName)? FROM STRING SEMI                                 #ExportAll
-    | EXPORT namedExports (FROM STRING)? SEMI                                             #ExportNamed
-    | EXPORT variableStatement                                                            #ExportVariable
-    | EXPORT functionDeclaration                                                          #ExportFunction
-    | EXPORT classDeclaration                                                             #ExportClass
-    | EXPORT DEFAULT ASYNC? FUNCTION STAR? identifier? formalParameters functionBody      #ExportDefaultFunction
-    | EXPORT DEFAULT CLASS identifier? (EXTENDS expression)? classBody                    #ExportDefaultClass
-    | EXPORT DEFAULT expression SEMI                                                      #ExportDefaultExpr
+exportDecl
+    : EXPORT STAR (AS exported=moduleExportName)? FROM source=STRING SEMI                 #ExportAll
+    | EXPORT named=namedExports (FROM source=STRING)? SEMI                                #ExportNamed
+    | EXPORT varStmt                                                                      #ExportVariable
+    | EXPORT funcDecl                                                                     #ExportFunction
+    | EXPORT classDecl                                                                    #ExportClass
+    | EXPORT DEFAULT isAsync=ASYNC? FUNCTION isGen=STAR? id=ident? params=formalParameters body=functionBody #ExportDefaultFunction
+    | EXPORT DEFAULT CLASS id=ident? (EXTENDS superClass=expression)? body=classBodyRule  #ExportDefaultClass
+    | EXPORT DEFAULT expr=expression SEMI                                                 #ExportDefaultExpr
     ;
 
 namedExports
-    : LBRACE RBRACE
-    | LBRACE exportSpecifier (COMMA exportSpecifier)* COMMA? RBRACE
+    : LBRACE RBRACE                                                                       #NamedExportsEmpty
+    | LBRACE specs+=exportSpec (COMMA specs+=exportSpec)* COMMA? RBRACE                   #NamedExportsList
     ;
 
-exportSpecifier
-    : moduleExportName (AS moduleExportName)?
+exportSpec
+    : local=moduleExportName (AS exported=moduleExportName)?                              #ExportSpecifier
     ;
 
 moduleExportName
-    : identifierName
-    | STRING
+    : identifierName                                                                      #ModuleExportIdent
+    | STRING                                                                              #ModuleExportString
     ;
 
-// =============================================================================
-// Expressions (Single Direct Left-Recursive Rule — 12 Precedence Levels)
-// =============================================================================
 
 expressionSequence
-    : expression (COMMA expression)*
+    : expression (COMMA expression)*                                                      #ExprSequence
     ;
 
 expression
-    // Level 1: Member access / Optional chaining / Indexing / Call / Tagged template & Primary
-    : expression
-        ( DOT (identifierName | PRIVATE_IDENTIFIER)
-        | OPTIONAL_CHAIN (identifierName | PRIVATE_IDENTIFIER)
-        | OPTIONAL_CHAIN? LBRACK expressionSequence RBRACK
-        | OPTIONAL_CHAIN? arguments
-        | templateLiteral
-        )                                                                                 #MemberCallExpr
+    : expression DOT prop=memberProperty                                                  #DotMemberExpression
+    | expression OPTIONAL_CHAIN prop=memberProperty                                       #OptionalDotMemberExpression
+    | expression opt=OPTIONAL_CHAIN? LBRACK index=expressionSequence RBRACK               #ComputedMemberExpression
+    | expression opt=OPTIONAL_CHAIN? args=arguments                                       #CallExpression
+    | expression quasi=templateLit                                                        #TaggedTemplateExpression
     | primaryExpression                                                                   #PrimaryExpr
 
-    // Level 2: Postfix ++, -- (left-associative)
-    | expression (INCREMENT | DECREMENT)                                                  #PostfixExpr
+    | expression op=(INCREMENT | DECREMENT)                                               #PostfixUpdateExpression
 
-    // Level 3: Unary / Prefix (!, ~, +, -, ++, --, typeof, void, delete, await, yield, yield*)
-    | ( BANG
-      | TILDE
-      | PLUS
-      | MINUS
-      | INCREMENT
-      | DECREMENT
-      | TYPEOF
-      | VOID
-      | DELETE
-      | AWAIT
-      | YIELD STAR?
-      ) expression                                                                        #UnaryExpr
+    | op=(BANG | TILDE | PLUS | MINUS | TYPEOF | VOID | DELETE) expression                #UnaryExpression
+    | op=(INCREMENT | DECREMENT) expression                                               #PrefixUpdateExpression
+    | AWAIT expression                                                                    #AwaitExpression
+    | YIELD delegate=STAR? expression                                                     #YieldExpression
 
-    // Level 4: Exponentiation ** (right-associative)
-    | <assoc=right> expression EXPONENT expression                                        #ExponentiationExpr
+    | <assoc=right> expression op=EXPONENT expression                                     #ExponentiationExpression
 
-    // Level 5: Multiplicative *, /, % (left-associative)
-    | expression (STAR | SLASH | PERCENT) expression                                      #MultiplicativeExpr
+    | expression op=(STAR | SLASH | PERCENT) expression                                   #MultiplicativeExpression
 
-    // Level 6: Additive +, - (left-associative)
-    | expression (PLUS | MINUS) expression                                                #AdditiveExpr
+    | expression op=(PLUS | MINUS) expression                                             #AdditiveExpression
 
-    // Level 7: Shifts (<<, >>, >>>) and Relational (<, >, <=, >=, in, instanceof) (left-associative)
-    | expression (LEFT_SHIFT | RIGHT_SHIFT | UNSIGNED_RIGHT_SHIFT) expression             #ShiftExpr
-    | expression (LT | GT | LESS_EQUAL | GREATER_EQUAL | IN | INSTANCEOF) expression      #RelationalExpr
+    | expression op=(LEFT_SHIFT | RIGHT_SHIFT | UNSIGNED_RIGHT_SHIFT) expression          #ShiftExpression
+    | expression op=(LT | GT | LESS_EQUAL | GREATER_EQUAL | IN | INSTANCEOF) expression   #RelationalExpression
 
-    // Level 8: Equality (==, !=, ===, !==) (left-associative)
-    | expression (EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression         #EqualityExpr
+    | expression op=(EQUAL | NOT_EQUAL | STRICT_EQUAL | STRICT_NOT_EQUAL) expression      #EqualityExpression
 
-    // Level 9: Bitwise (&, ^, |) and Logical AND && (left-associative)
-    | expression BIT_AND expression                                                       #BitwiseAndExpr
-    | expression BIT_XOR expression                                                       #BitwiseXorExpr
-    | expression BIT_OR expression                                                        #BitwiseOrExpr
-    | expression LOGICAL_AND expression                                                   #LogicalAndExpr
+    | expression op=BIT_AND expression                                                    #BitwiseAndExpression
+    | expression op=BIT_XOR expression                                                    #BitwiseXorExpression
+    | expression op=BIT_OR expression                                                     #BitwiseOrExpression
+    | expression op=LOGICAL_AND expression                                                #LogicalAndExpression
 
-    // Level 10: Logical OR || and Nullish Coalescing ?? (left-associative)
-    | expression (LOGICAL_OR | NULLISH_COALESCE) expression                               #LogicalOrNullishExpr
+    | expression op=(LOGICAL_OR | NULLISH_COALESCE) expression                            #LogicalOrNullishExpression
 
-    // Level 11: Ternary conditional ?: (right-associative)
-    | <assoc=right> expression QUESTION expression COLON expression                       #TernaryExpr
+    | <assoc=right> expression QUESTION expression COLON expression                       #ConditionalExpression
 
-    // Level 12: Assignment =, +=, -=, ... (right-associative)
-    | <assoc=right> expression assignmentOperator expression                              #AssignmentExpr
+    | <assoc=right> expression op=assignmentOperator expression                           #AssignmentExpression
+    ;
+
+memberProperty
+    : identifierName                                                                      #MemberPropIdent
+    | PRIVATE_IDENTIFIER                                                                  #MemberPropPrivate
     ;
 
 assignmentOperator
-    : ASSIGN
-    | PLUS_ASSIGN
-    | MINUS_ASSIGN
-    | MUL_ASSIGN
-    | DIV_ASSIGN
-    | MOD_ASSIGN
-    | EXPONENT_ASSIGN
-    | LEFT_SHIFT_ASSIGN
-    | RIGHT_SHIFT_ASSIGN
-    | UNSIGNED_RIGHT_SHIFT_ASSIGN
-    | BIT_AND_ASSIGN
-    | BIT_OR_ASSIGN
-    | BIT_XOR_ASSIGN
-    | LOGICAL_AND_ASSIGN
-    | LOGICAL_OR_ASSIGN
-    | NULLISH_ASSIGN
+    : op=( ASSIGN
+         | PLUS_ASSIGN
+         | MINUS_ASSIGN
+         | MUL_ASSIGN
+         | DIV_ASSIGN
+         | MOD_ASSIGN
+         | EXPONENT_ASSIGN
+         | LEFT_SHIFT_ASSIGN
+         | RIGHT_SHIFT_ASSIGN
+         | UNSIGNED_RIGHT_SHIFT_ASSIGN
+         | BIT_AND_ASSIGN
+         | BIT_OR_ASSIGN
+         | BIT_XOR_ASSIGN
+         | LOGICAL_AND_ASSIGN
+         | LOGICAL_OR_ASSIGN
+         | NULLISH_ASSIGN
+         )                                                                                #AssignOp
     ;
 
-// =============================================================================
-// Primary Expressions, New, Arguments, Literals, Objects, Arrays, Templates
-// =============================================================================
 
 primaryExpression
-    : arrowFunction                                                                       #ArrowFunctionExpr
-    | NEW DOT identifierName                                                              #NewTargetExpr
-    | newExpression                                                                       #NewExpr
+    : arrowFunc                                                                           #ArrowFunctionExpr
+    | NEW DOT prop=identifierName                                                         #NewTargetExpr
+    | newExpr                                                                             #PrimaryNewExpr
     | basePrimary                                                                         #BasePrimaryExpr
     | YIELD                                                                               #BareYieldExpr
     ;
 
 basePrimary
-    : functionExpression
-    | classExpression
-    | IMPORT DOT identifierName
-    | IMPORT LPAREN argument (COMMA argument)? COMMA? RPAREN
-    | LPAREN expressionSequence RPAREN
-    | THIS
-    | SUPER
-    | identifier
-    | literal
-    | arrayLiteral
-    | objectLiteral
-    | templateLiteral
+    : funcExpr                                                                            #BaseFunctionExpr
+    | classExpr                                                                           #BaseClassExpr
+    | IMPORT DOT prop=identifierName                                                      #ImportMetaExpr
+    | IMPORT LPAREN src=argument (COMMA opts=argument)? COMMA? RPAREN                     #DynamicImportExpr
+    | LPAREN expressionSequence RPAREN                                                    #ParenExpr
+    | THIS                                                                                #ThisExpression
+    | SUPER                                                                               #SuperExpression
+    | ident                                                                               #BaseIdentifier
+    | lit                                                                                 #BaseLiteral
+    | arrayLit                                                                            #BaseArrayLiteral
+    | objectLit                                                                           #BaseObjectLiteral
+    | templateLit                                                                         #BaseTemplateLiteral
     ;
 
-newExpression
-    : NEW newCallee arguments?
+newExpr
+    : NEW callee=newCallee args=arguments?                                                #NewExpression
     ;
 
 newCallee
-    : (NEW DOT identifierName | NEW newCallee arguments? | basePrimary)
-      (DOT (identifierName | PRIVATE_IDENTIFIER) | LBRACK expressionSequence RBRACK)*
+    : newCallee DOT prop=memberProperty                                                   #NewCalleeDotMember
+    | newCallee LBRACK index=expressionSequence RBRACK                                    #NewCalleeComputedMember
+    | NEW DOT prop=identifierName                                                         #NewCalleeNewTarget
+    | NEW callee=newCallee args=arguments?                                                #NewCalleeNestedNew
+    | basePrimary                                                                         #NewCalleeBase
     ;
 
 arguments
-    : LPAREN RPAREN
-    | LPAREN argument (COMMA argument)* COMMA? RPAREN
+    : LPAREN RPAREN                                                                       #ArgsEmpty
+    | LPAREN args+=argument (COMMA args+=argument)* COMMA? RPAREN                         #ArgsList
     ;
 
 argument
-    : SPREAD expression
-    | expression
+    : SPREAD expression                                                                   #SpreadArg
+    | expression                                                                          #ExprArg
     ;
 
-arrayLiteral
-    : LBRACK COMMA* RBRACK
-    | LBRACK COMMA* arrayElement (COMMA+ arrayElement)* COMMA* RBRACK
+arrayLit
+    : LBRACK items+=arrayItem* lastElem=arrayElement? RBRACK                              #ArrayExpression
+    ;
+
+arrayItem
+    : elem=arrayElement COMMA                                                             #ArrayItemElement
+    | COMMA                                                                               #ArrayItemHole
     ;
 
 arrayElement
-    : SPREAD expression
-    | expression
+    : SPREAD expression                                                                   #SpreadArrayElem
+    | expression                                                                          #ExprArrayElem
     ;
 
-objectLiteral
-    : LBRACE RBRACE
-    | LBRACE propertyAssignment (COMMA propertyAssignment)* COMMA? RBRACE
+objectLit
+    : LBRACE RBRACE                                                                       #ObjectEmpty
+    | LBRACE props+=propertyAssignment (COMMA props+=propertyAssignment)* COMMA? RBRACE   #ObjectProps
     ;
 
 propertyAssignment
     : SPREAD expression                                                                   #SpreadProperty
-    | propertyName COLON expression                                                       #KeyValueProperty
-    | ASYNC? STAR? propertyName formalParameters functionBody                             #MethodProperty
-    | GET propertyName LPAREN RPAREN functionBody                                         #GetterProperty
-    | SET propertyName LPAREN formalParameter RPAREN functionBody                         #SetterProperty
-    | identifier (ASSIGN expression)?                                                     #ShorthandProperty
+    | key=propertyName COLON val=expression                                               #KeyValueProperty
+    | isAsync=ASYNC? isGen=STAR? key=propertyName params=formalParameters body=functionBody #MethodProperty
+    | GET key=propertyName LPAREN RPAREN body=functionBody                                #GetterProperty
+    | SET key=propertyName LPAREN param=formalParameter RPAREN body=functionBody          #SetterProperty
+    | id=ident (ASSIGN defaultVal=expression)?                                            #ShorthandProperty
     ;
 
 propertyName
-    : identifierName
-    | STRING
-    | numericLiteral
-    | LBRACK expressionSequence RBRACK
+    : identifierName                                                                      #PropNameIdent
+    | STRING                                                                              #PropNameString
+    | numericLit                                                                          #PropNameNumber
+    | LBRACK expressionSequence RBRACK                                                    #PropNameComputed
     ;
 
-templateLiteral
-    : TEMPLATE_OPEN (TEMPLATE_TEXT | TEMPLATE_EXPR_OPEN expressionSequence RBRACE)* TEMPLATE_CLOSE
+templateLit
+    : TEMPLATE_OPEN parts+=templatePart* TEMPLATE_CLOSE                                   #TemplateLiteral
     ;
 
-literal
-    : TRUE
-    | FALSE
-    | NULL
-    | UNDEFINED
-    | STRING
-    | numericLiteral
+templatePart
+    : text=TEMPLATE_TEXT                                                                  #TemplateTextPart
+    | TEMPLATE_EXPR_OPEN expr=expressionSequence RBRACE                                   #TemplateExprPart
     ;
 
-numericLiteral
-    : INTEGER
-    | FLOAT
-    | HEX_NUMBER
-    | OCTAL_NUMBER
-    | BINARY_NUMBER
-    | BIGINT
+lit
+    : TRUE                                                                                #TrueLiteral
+    | FALSE                                                                               #FalseLiteral
+    | NULL                                                                                #NullLiteral
+    | UNDEFINED                                                                           #UndefinedLiteral
+    | STRING                                                                              #StringLiteral
+    | numericLit                                                                          #NumericLitValue
+    ;
+
+numericLit
+    : INTEGER                                                                             #IntegerLiteral
+    | FLOAT                                                                               #FloatLiteral
+    | HEX_NUMBER                                                                          #HexLiteral
+    | OCTAL_NUMBER                                                                        #OctalLiteral
+    | BINARY_NUMBER                                                                       #BinaryLiteral
+    | BIGINT                                                                              #BigIntLiteral
     ;
 
 
-identifier
-    : IDENTIFIER
-    | GET
-    | SET
-    | FROM
-    | AS
-    | OF
+ident
+    : name=(IDENTIFIER | GET | SET | FROM | AS | OF)                                      #Identifier
     ;
 
 identifierName
-    : IDENTIFIER
-    | VAR | LET | CONST | FUNCTION | ASYNC | AWAIT | YIELD
-    | CLASS | EXTENDS | SUPER | STATIC | GET | SET | THIS | NEW
-    | IMPORT | EXPORT | DEFAULT | FROM | AS
-    | IF | ELSE | SWITCH | CASE | BREAK | CONTINUE | FOR | WHILE | DO | RETURN | WITH | DEBUGGER
-    | THROW | TRY | CATCH | FINALLY
-    | DELETE | TYPEOF | INSTANCEOF | IN | OF | VOID
-    | ENUM | IMPLEMENTS | INTERFACE | PACKAGE | PRIVATE | PROTECTED | PUBLIC
-    | TRUE | FALSE | NULL | UNDEFINED
+    : name=( IDENTIFIER
+           | VAR | LET | CONST | FUNCTION | ASYNC | AWAIT | YIELD
+           | CLASS | EXTENDS | SUPER | STATIC | GET | SET | THIS | NEW
+           | IMPORT | EXPORT | DEFAULT | FROM | AS
+           | IF | ELSE | SWITCH | CASE | BREAK | CONTINUE | FOR | WHILE | DO | RETURN | WITH | DEBUGGER
+           | THROW | TRY | CATCH | FINALLY
+           | DELETE | TYPEOF | INSTANCEOF | IN | OF | VOID
+           | ENUM | IMPLEMENTS | INTERFACE | PACKAGE | PRIVATE | PROTECTED | PUBLIC
+           | TRUE | FALSE | NULL | UNDEFINED
+           )                                                                              #IdentifierNameNode
     ;

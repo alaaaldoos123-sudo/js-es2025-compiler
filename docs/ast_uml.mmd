@@ -1,0 +1,272 @@
+classDiagram
+    direction TB
+
+    class ASTNode {
+        <<abstract / Component>>
+        -int line
+        -int column
+        +getLine() int
+        +getColumn() int
+        +withLocation(line: int, column: int) ASTNode
+        +prettyPrint(indent: String)* String
+        #formatField(indent, name, child) String
+        #formatProperty(indent, name, value) String
+        #formatList(indent, name, items) String
+    }
+
+    %% ===== Leaf Nodes =====
+    class Identifier {
+        <<Leaf>>
+        -String name
+        +prettyPrint(indent: String) String
+    }
+    class Literal {
+        <<Leaf>>
+        -Object value
+        -String raw
+        +prettyPrint(indent: String) String
+    }
+    class PrivateIdentifier {
+        <<Leaf>>
+        -String name
+    }
+    class TemplateElement {
+        <<Leaf>>
+        -String raw
+        -String cooked
+        -boolean tail
+    }
+    class ThisExpression {
+        <<Leaf>>
+    }
+    class Super {
+        <<Leaf>>
+    }
+    class EmptyStatement {
+        <<Leaf>>
+    }
+    class DebuggerStatement {
+        <<Leaf>>
+    }
+
+    %% ===== Root & Composite Statements =====
+    class Program {
+        <<Composite>>
+        -List~ASTNode~ body
+    }
+    class BlockStatement {
+        <<Composite>>
+        -List~ASTNode~ body
+    }
+    class IfStatement {
+        <<Composite>>
+        -ASTNode test
+        -ASTNode consequent
+        -ASTNode alternate
+    }
+    class WhileStatement {
+        <<Composite>>
+        -ASTNode test
+        -ASTNode body
+    }
+    class ForStatement {
+        <<Composite>>
+        -ASTNode init
+        -ASTNode test
+        -ASTNode update
+        -ASTNode body
+    }
+    class ReturnStatement {
+        <<Composite>>
+        -ASTNode argument
+    }
+    class ExpressionStatement {
+        <<Composite>>
+        -ASTNode expression
+    }
+    class TryStatement {
+        <<Composite>>
+        -ASTNode block
+        -ASTNode handler
+        -ASTNode finalizer
+    }
+    class SwitchStatement {
+        <<Composite>>
+        -ASTNode discriminant
+        -List~ASTNode~ cases
+    }
+
+    %% ===== Composite Declarations =====
+    class VariableDeclaration {
+        <<Composite>>
+        -String kind
+        -List~ASTNode~ declarations
+    }
+    class VariableDeclarator {
+        <<Composite>>
+        -ASTNode id
+        -ASTNode init
+    }
+    class FunctionDeclaration {
+        <<Composite>>
+        -ASTNode id
+        -List~ASTNode~ params
+        -ASTNode body
+        -boolean async
+        -boolean generator
+    }
+    class ClassDeclaration {
+        <<Composite>>
+        -ASTNode id
+        -ASTNode superClass
+        -ASTNode body
+    }
+
+    %% ===== Composite Expressions =====
+    class BinaryExpression {
+        <<Composite>>
+        -String operator
+        -ASTNode left
+        -ASTNode right
+    }
+    class LogicalExpression {
+        <<Composite>>
+        -String operator
+        -ASTNode left
+        -ASTNode right
+    }
+    class UnaryExpression {
+        <<Composite>>
+        -String operator
+        -ASTNode argument
+        -boolean prefix
+    }
+    class AssignmentExpression {
+        <<Composite>>
+        -String operator
+        -ASTNode left
+        -ASTNode right
+    }
+    class CallExpression {
+        <<Composite>>
+        -ASTNode callee
+        -List~ASTNode~ arguments
+        -boolean optional
+    }
+    class MemberExpression {
+        <<Composite>>
+        -ASTNode object
+        -ASTNode property
+        -boolean computed
+        -boolean optional
+    }
+    class ArrayExpression {
+        <<Composite>>
+        -List~ASTNode~ elements
+    }
+    class ObjectExpression {
+        <<Composite>>
+        -List~ASTNode~ properties
+    }
+    class ArrowFunctionExpression {
+        <<Composite>>
+        -List~ASTNode~ params
+        -ASTNode body
+        -boolean async
+        -boolean expression
+    }
+    class AwaitExpression {
+        <<Composite>>
+        -ASTNode argument
+    }
+
+    %% ===== Patterns & Modules =====
+    class ArrayPattern {
+        <<Composite>>
+        -List~ASTNode~ elements
+    }
+    class ObjectPattern {
+        <<Composite>>
+        -List~ASTNode~ properties
+    }
+    class ImportDeclaration {
+        <<Composite>>
+        -List~ASTNode~ specifiers
+        -ASTNode source
+    }
+    class ExportNamedDeclaration {
+        <<Composite>>
+        -ASTNode declaration
+        -List~ASTNode~ specifiers
+        -ASTNode source
+    }
+
+    %% ===== Builder & Bonus Checker =====
+    class ASTBuilderVisitor {
+        <<Visitor>>
+        +visitProgram(ctx) ASTNode
+        +visitFunctionDeclaration(ctx) ASTNode
+        +visitAdditiveExpression(ctx) ASTNode
+        +...214 overrides...() ASTNode
+    }
+    class ScopeChecker {
+        <<Semantic Analyzer>>
+        -Deque~Set~String~~ scopes
+        -boolean strictMode
+        +check(root: ASTNode) List~SemanticError~
+    }
+
+    %% Inheritance (is-a ASTNode)
+    ASTNode <|-- Identifier
+    ASTNode <|-- Literal
+    ASTNode <|-- PrivateIdentifier
+    ASTNode <|-- TemplateElement
+    ASTNode <|-- ThisExpression
+    ASTNode <|-- Super
+    ASTNode <|-- EmptyStatement
+    ASTNode <|-- DebuggerStatement
+
+    ASTNode <|-- Program
+    ASTNode <|-- BlockStatement
+    ASTNode <|-- IfStatement
+    ASTNode <|-- WhileStatement
+    ASTNode <|-- ForStatement
+    ASTNode <|-- ReturnStatement
+    ASTNode <|-- ExpressionStatement
+    ASTNode <|-- TryStatement
+    ASTNode <|-- SwitchStatement
+
+    ASTNode <|-- VariableDeclaration
+    ASTNode <|-- VariableDeclarator
+    ASTNode <|-- FunctionDeclaration
+    ASTNode <|-- ClassDeclaration
+
+    ASTNode <|-- BinaryExpression
+    ASTNode <|-- LogicalExpression
+    ASTNode <|-- UnaryExpression
+    ASTNode <|-- AssignmentExpression
+    ASTNode <|-- CallExpression
+    ASTNode <|-- MemberExpression
+    ASTNode <|-- ArrayExpression
+    ASTNode <|-- ObjectExpression
+    ASTNode <|-- ArrowFunctionExpression
+    ASTNode <|-- AwaitExpression
+
+    ASTNode <|-- ArrayPattern
+    ASTNode <|-- ObjectPattern
+    ASTNode <|-- ImportDeclaration
+    ASTNode <|-- ExportNamedDeclaration
+
+    %% Composite containment (has-a ASTNode / List<ASTNode>)
+    Program "1" o-- "*" ASTNode : body
+    BlockStatement "1" o-- "*" ASTNode : body
+    VariableDeclaration "1" o-- "1..*" ASTNode : declarations
+    FunctionDeclaration "1" o-- "*" ASTNode : params / body
+    BinaryExpression "1" o-- "2" ASTNode : left / right
+    LogicalExpression "1" o-- "2" ASTNode : left / right
+    CallExpression "1" o-- "*" ASTNode : callee / arguments
+    MemberExpression "1" o-- "2" ASTNode : object / property
+    ArrayExpression "1" o-- "*" ASTNode : elements
+
+    ASTBuilderVisitor ..> ASTNode : builds bottom-up
+    ScopeChecker ..> ASTNode : traverses

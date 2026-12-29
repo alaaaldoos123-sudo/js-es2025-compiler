@@ -1,0 +1,186 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 660" width="960" height="660" font-family="Consolas, 'Segoe UI', sans-serif">
+  <defs>
+    <marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+      <path d="M 0 1 L 9 5 L 0 9 z" fill="#475569"/>
+    </marker>
+  </defs>
+  <rect width="960" height="660" fill="#ffffff"/>
+
+  <!-- Section A: FunctionDeclaration AST -->
+  <rect x="14" y="12" width="932" height="368" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="480" y="34" text-anchor="middle" font-size="13.5" font-weight="700" fill="#0f172a">(a) AST for: function add(a, b) { let s = a + b; return s; }</text>
+
+  <!-- Edges Section A -->
+  <!-- FunctionDeclaration -> id, params, body -->
+  <line x1="400" y1="84" x2="120" y2="126" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="455" y1="84" x2="310" y2="126" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="510" y1="84" x2="640" y2="126" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <!-- Edge labels -->
+  <rect x="235" y="96" width="24" height="14" fill="#f8fafc"/>
+  <text x="247" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">id</text>
+  <rect x="355" y="96" width="54" height="14" fill="#f8fafc"/>
+  <text x="382" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">params[]</text>
+  <rect x="562" y="96" width="38" height="14" fill="#f8fafc"/>
+  <text x="581" y="106" text-anchor="middle" font-size="10" font-weight="700" fill="#1d4ed8">body</text>
+
+  <!-- params -> a, b -->
+  <line x1="285" y1="160" x2="230" y2="200" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="335" y1="160" x2="380" y2="200" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+
+  <!-- BlockStatement -> VarDecl, ReturnStatement -->
+  <line x1="610" y1="160" x2="535" y2="200" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="680" y1="160" x2="820" y2="200" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <rect x="546" y="172" width="44" height="13" fill="#f8fafc"/>
+  <text x="568" y="182" text-anchor="middle" font-size="9.5" fill="#1d4ed8">body[0]</text>
+  <rect x="742" y="172" width="44" height="13" fill="#f8fafc"/>
+  <text x="764" y="182" text-anchor="middle" font-size="9.5" fill="#1d4ed8">body[1]</text>
+
+  <!-- VarDecl -> VariableDeclarator -->
+  <line x1="535" y1="234" x2="535" y2="262" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <!-- ReturnStatement -> Identifier [s] -->
+  <line x1="820" y1="234" x2="820" y2="262" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <rect x="826" y="241" width="54" height="13" fill="#f8fafc"/>
+  <text x="853" y="251" text-anchor="middle" font-size="9.5" fill="#1d4ed8">argument</text>
+
+  <!-- VariableDeclarator -> id [s], init BinaryExpression [+] -->
+  <line x1="480" y1="296" x2="365" y2="328" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="585" y1="296" x2="660" y2="328" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <rect x="408" y="303" width="20" height="13" fill="#f8fafc"/>
+  <text x="418" y="313" text-anchor="middle" font-size="9.5" fill="#1d4ed8">id</text>
+  <rect x="615" y="303" width="26" height="13" fill="#f8fafc"/>
+  <text x="628" y="313" text-anchor="middle" font-size="9.5" fill="#1d4ed8">init</text>
+
+  <!-- BinaryExpression [+] -> left a, right b (side horizontal-down to fit cleanly) -->
+  <line x1="736" y1="346" x2="778" y2="324" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+  <line x1="736" y1="354" x2="778" y2="360" stroke="#475569" stroke-width="1.3" marker-end="url(#arr)"/>
+
+  <!-- Nodes Section A -->
+  <!-- FunctionDeclaration -->
+  <rect x="355" y="50" width="200" height="34" rx="6" fill="#1e3a5f"/>
+  <text x="455" y="71" text-anchor="middle" font-size="12" font-weight="700" fill="#ffffff">FunctionDeclaration</text>
+
+  <!-- id: Identifier [add] -->
+  <rect x="52" y="128" width="136" height="32" rx="16" fill="#dcfce7" stroke="#047857" stroke-width="1.5"/>
+  <text x="120" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Identifier [add]</text>
+
+  <!-- params list box -->
+  <rect x="255" y="128" width="110" height="32" rx="6" fill="#e2e8f0" stroke="#475569" stroke-width="1.2"/>
+  <text x="310" y="148" text-anchor="middle" font-size="11" font-weight="700" fill="#1e293b">params (2)</text>
+
+  <!-- Identifier [a], [b] -->
+  <rect x="165" y="202" width="120" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.5"/>
+  <text x="225" y="221" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Identifier [a]</text>
+  <rect x="320" y="202" width="120" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.5"/>
+  <text x="380" y="221" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Identifier [b]</text>
+
+  <!-- BlockStatement -->
+  <rect x="570" y="128" width="150" height="32" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="645" y="148" text-anchor="middle" font-size="11.5" font-weight="700" fill="#1e3a8a">BlockStatement</text>
+
+  <!-- VariableDeclaration [let] -->
+  <rect x="448" y="202" width="186" height="32" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="541" y="222" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">VariableDeclaration [let]</text>
+
+  <!-- ReturnStatement -->
+  <rect x="752" y="202" width="136" height="32" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="820" y="222" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">ReturnStatement</text>
+
+  <!-- VariableDeclarator -->
+  <rect x="462" y="264" width="150" height="32" rx="6" fill="#dbeafe" stroke="#1d4ed8" stroke-width="1.5"/>
+  <text x="537" y="284" text-anchor="middle" font-size="11" font-weight="700" fill="#1e3a8a">VariableDeclarator</text>
+
+  <!-- Return Identifier [s] -->
+  <rect x="758" y="264" width="124" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.5"/>
+  <text x="820" y="283" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Identifier [s]</text>
+
+  <!-- Decl Identifier [s] -->
+  <rect x="295" y="330" width="124" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.5"/>
+  <text x="357" y="349" text-anchor="middle" font-size="11" font-weight="700" fill="#065f46">Identifier [s]</text>
+
+  <!-- BinaryExpression [+] -->
+  <rect x="556" y="330" width="180" height="32" rx="6" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="646" y="350" text-anchor="middle" font-size="11" font-weight="700" fill="#581c87">BinaryExpression [+]</text>
+
+  <!-- left: a, right: b -->
+  <rect x="780" y="308" width="154" height="26" rx="13" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="857" y="325" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">left: Identifier [a]</text>
+  <rect x="780" y="344" width="154" height="26" rx="13" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="857" y="361" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">right: Identifier [b]</text>
+
+  <!-- Section B: Associativity Comparison (3 side-by-side panels) -->
+  <!-- Panel 1: 1 + 2 + 3 (Left-Associative) -->
+  <rect x="14" y="394" width="300" height="252" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="164" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">(b1) Left-Assoc: 1 + 2 + 3</text>
+  <text x="164" y="432" text-anchor="middle" font-size="10" fill="#475569">Parsed as (1 + 2) + 3</text>
+
+  <line x1="145" y1="478" x2="105" y2="518" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="190" y1="478" x2="245" y2="518" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="85" y1="552" x2="58" y2="594" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="125" y1="552" x2="162" y2="594" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <rect x="86" y="446" width="156" height="32" rx="6" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="164" y="466" text-anchor="middle" font-size="11" font-weight="700" fill="#581c87">BinaryExpression [+]</text>
+
+  <rect x="26" y="520" width="156" height="32" rx="6" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="104" y="540" text-anchor="middle" font-size="11" font-weight="700" fill="#581c87">BinaryExpression [+]</text>
+
+  <rect x="206" y="520" width="90" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="251" y="539" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [3]</text>
+
+  <rect x="22" y="596" width="88" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="66" y="615" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [1]</text>
+
+  <rect x="122" y="596" width="88" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="166" y="615" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [2]</text>
+
+  <!-- Panel 2: 2 ** 3 ** 2 (Right-Associative) -->
+  <rect x="330" y="394" width="300" height="252" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="480" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">(b2) Right-Assoc: 2 ** 3 ** 2</text>
+  <text x="480" y="432" text-anchor="middle" font-size="10" fill="#475569">Parsed as 2 ** (3 ** 2)</text>
+
+  <line x1="455" y1="478" x2="390" y2="518" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="505" y1="478" x2="538" y2="518" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="515" y1="552" x2="475" y2="594" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="555" y1="552" x2="582" y2="594" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <rect x="398" y="446" width="164" height="32" rx="6" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="480" y="466" text-anchor="middle" font-size="11" font-weight="700" fill="#581c87">BinaryExpression [**]</text>
+
+  <rect x="344" y="520" width="90" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="389" y="539" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [2]</text>
+
+  <rect x="454" y="520" width="164" height="32" rx="6" fill="#f3e8ff" stroke="#7e22ce" stroke-width="1.5"/>
+  <text x="536" y="540" text-anchor="middle" font-size="11" font-weight="700" fill="#581c87">BinaryExpression [**]</text>
+
+  <rect x="424" y="596" width="88" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="468" y="615" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [3]</text>
+
+  <rect x="526" y="596" width="88" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="570" y="615" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [2]</text>
+
+  <!-- Panel 3: a = b = 3 (Right-Associative) -->
+  <rect x="646" y="394" width="300" height="252" rx="8" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.2"/>
+  <text x="796" y="416" text-anchor="middle" font-size="12" font-weight="700" fill="#0f172a">(b3) Right-Assoc: a = b = 3</text>
+  <text x="796" y="432" text-anchor="middle" font-size="10" fill="#475569">Parsed as a = (b = 3)</text>
+
+  <line x1="770" y1="478" x2="706" y2="518" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="820" y1="478" x2="852" y2="518" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="828" y1="552" x2="788" y2="594" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+  <line x1="870" y1="552" x2="896" y2="594" stroke="#475569" stroke-width="1.4" marker-end="url(#arr)"/>
+
+  <rect x="702" y="446" width="188" height="32" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+  <text x="796" y="466" text-anchor="middle" font-size="10.5" font-weight="700" fill="#78350f">AssignmentExpression [=]</text>
+
+  <rect x="656" y="520" width="96" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="704" y="539" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Identifier [a]</text>
+
+  <rect x="760" y="520" width="176" height="32" rx="6" fill="#fef3c7" stroke="#b45309" stroke-width="1.5"/>
+  <text x="848" y="540" text-anchor="middle" font-size="10.2" font-weight="700" fill="#78350f">AssignmentExpression [=]</text>
+
+  <rect x="734" y="596" width="98" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="783" y="615" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Identifier [b]</text>
+
+  <rect x="846" y="596" width="88" height="30" rx="15" fill="#dcfce7" stroke="#047857" stroke-width="1.4"/>
+  <text x="890" y="615" text-anchor="middle" font-size="10.5" font-weight="700" fill="#065f46">Literal [3]</text>
+</svg>

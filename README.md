@@ -1,144 +1,216 @@
 # JavaScript (ECMAScript 2025) Compiler Frontend
 
-An **ECMAScript 2025 (ES2025) Compiler Frontend** built in **Java** using **ANTLR 4.13.2** on Windows (Damascus University — Faculty of Information Engineering, 4th Year AI, Compilers Lab).
+A complete **ECMAScript 2025 (ES2025) Compiler Frontend** built from scratch in **Java** and **ANTLR 4.13.2**, implementing lexical analysis, left-recursive syntactic analysis, an **ESTree-compliant Abstract Syntax Tree (AST)** using the **Composite Design Pattern**, and lexical/function **semantic scope checking**.
 
 ---
 
-## Project Status
+## Architecture & Pipeline
 
-- **Phase 1 — Lexical Analysis (`grammar/JSLexer.g4`):** Complete. Produces 130 symbolic tokens (`DEFAULT_MODE` + `TEMPLATE` mode) and 17 fragments, supports reserved keywords before `IDENTIFIER`, numeric literals with `_` separators and `BigInt` (`10`/`16`/`8`/`2`), single/double-quoted strings with escapes and `\r\n` line continuations, nested template literals via `pushMode`/`popMode`, `HIDDEN` comments/whitespace (hidden by default in output, optional via `--show-comments` / `--show-ws`), and exact 1-based `(line, column)` lexical error reporting. *(Known limit: regex literals `/pattern/flags` are not tokenized yet.)*
-- **Phase 2 — Syntactic Analysis (`grammar/JSParser.g4`):** Complete. Contains 76 parser rules (`tokenVocab = JSLexer`, zero embedded Java code), 21 non-empty `statement` alternatives, classes with `#private` members, `import`/`export`, destructuring, all required function forms (declarations, anonymous/named expressions, arrows, `async`/`await`, generators with `yield`/`yield*`, higher-order functions, IIFEs), `new`/`new.target`, a single direct left-recursive 12-level `expression` rule (`<assoc=right>` on `**`, `?:`, and 16 assignment operators), indented `#RuleLabel` Parse Tree output, and readable syntax diagnostics via `ParserErrorListener`.
-- **Phase 3 — AST & Semantic Analysis:** Planned next (AST construction in Java, escape/line-continuation evaluation, `const` initializer checks, `break`/`continue`/`return` scope checks, `await`/`yield` context checks including inner regular functions resetting `async`/`generator` context, assignment LHS validation, and `#private` member checks).
+```text
+Source (.js)
+   │
+   ▼
+JSLexer (130 tokens, TEMPLATE mode stack, HIDDEN channel)
+   │
+   ▼
+JSParser (82 rules, 214 #Labels, 12-level precedence expression rule)
+   │
+   ├── [errors > 0] ──► Report 1-based (line, column) diagnostics and stop
+   │
+   ▼ [0 lexical & syntax errors]
+ASTBuilderVisitor (214/214 overrides, 0 getChild() calls)
+   │
+   ▼
+ESTree AST (71 classes: ASTNode + 70 concrete nodes) ──► Pretty-Printer
+   │
+   ▼ [--check-scope / --strict-scope]
+ScopeChecker (Deque<Set<String>> lexical & function scope validation)
+```
 
-### Reports
-- Phase 1 (Arabic): [Phase1_Lexer_Report.pdf](docs/Phase1_Lexer_Report.pdf) · [Phase1_Lexer_Report.html](docs/Phase1_Lexer_Report.html)
-- Phase 2 (Arabic): [Phase2_Parser_Report.pdf](docs/Phase2_Parser_Report.pdf) · [Phase2_Parser_Report.html](docs/Phase2_Parser_Report.html)
+### Core Components
+
+1. **Lexical Analyzer (`grammar/JSLexer.g4`):**
+   - **130 symbolic tokens** and **17 fragments** across `DEFAULT_MODE` and `TEMPLATE` mode.
+   - Longest-match operator ordering (`>>>=` down to single-char operators) and reserved keywords prioritized ahead of `IDENTIFIER`.
+   - Full ES2025 numeric literals (`_`-separated integers, floats, scientific notation, hex `0x`, octal `0o`, binary `0b`, and `BigInt` `n`), Unicode identifiers (`\p{L}`), `#private` identifiers, single/double-quoted strings with escapes and `\r\n` line continuations.
+   - Nested template literal support via `pushMode` / `popMode` (`TEMPLATE` mode with balanced `{ ... }` tracking).
+   - Comments and whitespace routed to `channel(HIDDEN)` (hidden by default in token output, inspectable via `--show-comments` and `--show-ws`).
+   - Explicit error tokens (`UNCLOSED_STRING`, `UNCLOSED_COMMENT`, `UNCLOSED_TEMPLATE`, `UNEXPECTED_CHAR`) reported with exact 1-based `(line, column)`. *(Note: inline regex literals `/pattern/flags` are intentionally out of scope.)*
+
+2. **Syntactic Analyzer (`grammar/JSParser.g4`):**
+   - **82 parser rules** and **214 unique `#Label` alternatives** (`tokenVocab = JSLexer`, zero embedded Java actions, compiles cleanly under `ANTLR4 -Werror -visitor -no-listener`).
+   - Covers statements, destructuring patterns (with array elisions/holes and rest elements), control flow (`if/else`, `switch`, `for`, `for..in`, `for..of`, `for await..of`, `while`, `do..while`, `try/catch/finally` with optional catch binding, `with`, labels), classes (`extends`, `constructor`, `static {}` blocks, getters/setters, `#private` members, computed keys), ES modules (`import`/`export`, `import.meta`, dynamic `import()`), and all function forms (declarations, expressions, arrows, `async`/`await`, generators `function*`/`yield`/`yield*`, higher-order functions, IIFEs).
+   - Single direct left-recursive `expression` rule encoding **12 precedence levels**, with `<assoc=right>` on exponentiation (`**`), ternary conditional (`?:`), and all 16 assignment operators.
+   - Human-readable syntax diagnostics via `ParserErrorListener`.
+
+3. **ESTree Abstract Syntax Tree (`src/main/java/ast/` & `ASTBuilderVisitor`):**
+   - Built with the **Composite Design Pattern**: abstract base `ASTNode` (`prettyPrint(String indent)` + source `line`/`column`) extended by **70 concrete ESTree node classes** across 6 subpackages (`ast`, `ast.decl`, `ast.stmt`, `ast.expr`, `ast.pattern`, `ast.module`).
+   - `ASTBuilderVisitor` (`extends JSParserBaseVisitor<ASTNode>`) overrides **all 214 labeled alternatives** bottom-up using strictly typed ANTLR context getters (`ctx.expression(0)`, `ctx.op.getText()`, etc.) with **zero `ctx.getChild(i)`** calls.
+   - Distinguishes `LogicalExpression` (`&&`, `||`, `??`) from `BinaryExpression`, preserves sparse array holes (`[1, , 3]` → `null`) vs trailing commas (`[1, 2,]`), and enforces ESTree's `TemplateLiteral` invariant (`quasis.size() == expressions.size() + 1`).
+   - Strictly skips AST construction if any lexical or syntax error is detected.
+
+4. **Semantic Scope Analyzer (`src/main/java/compiler/ScopeChecker.java`):**
+   - Stack-based lexical and function scope checker backed by `Deque<Set<String>>`.
+   - Distinguishes block-scoped `let`/`const` from function-scoped `var`, supports hoisted function declarations and ES imports, and avoids false positives on non-computed member properties (`obj.prop`), object keys, and statement labels.
+   - Detects undeclared identifier usage and duplicate declarations in the same scope with exact `(line, column)` diagnostics, with optional `--strict-scope` mode to disable pre-seeded standard JS globals (`console`, `Math`, `Promise`, etc.).
 
 ---
 
-## Repository Structure
+## Visual Architecture
+
+### Composite AST Class Hierarchy (UML)
+![ESTree AST UML Class Diagram](docs/ast_uml.svg)
+
+*(Mermaid source: [docs/ast_uml.mmd](docs/ast_uml.mmd))*
+
+### AST Structure & Operator Associativity
+![AST Examples and Associativity](docs/ast_examples.svg)
+
+---
+
+## Project Structure
 
 ```text
 js-es2025-compiler/
 ├── docs/
-│   ├── Phase1_Lexer_Report.html
-│   ├── Phase1_Lexer_Report.pdf
-│   ├── Phase2_Parser_Report.html
-│   └── Phase2_Parser_Report.pdf
+│   ├── ast_uml.mmd                     # Mermaid UML diagram for AST hierarchy
+│   ├── ast_uml.svg                     # Vector UML class diagram
+│   └── ast_examples.svg                # Vector AST & associativity diagrams
 ├── grammar/
-│   ├── JSLexer.g4              # Phase 1 lexical grammar (130 tokens, 17 fragments, 231 lines)
-│   └── JSParser.g4             # Phase 2 parser grammar (76 rules, 519 lines)
+│   ├── JSLexer.g4                      # ES2025 lexical grammar (130 tokens, 17 fragments)
+│   └── JSParser.g4                     # ES2025 parser grammar (82 rules, 214 #Labels)
 ├── lib/
-│   ├── antlr-4.13.2-complete.jar
-│   └── README.md
+│   └── README.md                       # Instructions for antlr-4.13.2-complete.jar
 ├── scripts/
-│   ├── build.ps1               # Runs ANTLR4 (lexer then parser) and compiles Java sources to out/
-│   └── run.ps1                 # Runs compiler.Main with UTF-8 encoding
-├── src/
-│   └── main/
-│       └── java/
-│           ├── compiler/
-│           │   ├── Main.java
-│           │   ├── TokenFormatter.java
-│           │   ├── LexerErrorListener.java
-│           │   └── ParserErrorListener.java
-│           └── generated/      # ANTLR4 generated Java files & .tokens (package: generated)
+│   ├── build.ps1                       # ANTLR4 (-visitor -no-listener) + javac build script
+│   └── run.ps1                         # UTF-8 runner for compiler.Main
+├── src/main/java/
+│   ├── ast/                            # ASTNode (abstract), Program
+│   │   ├── decl/                       # 8 declaration & class AST classes
+│   │   ├── stmt/                       # 20 statement & control-flow AST classes
+│   │   ├── expr/                       # 29 expression & leaf AST classes
+│   │   ├── pattern/                    # 4 destructuring pattern AST classes
+│   │   └── module/                     # 8 ES module import/export AST classes
+│   ├── compiler/
+│   │   ├── Main.java                   # CLI driver
+│   │   ├── ASTBuilderVisitor.java      # 214 @Override visit methods (0 getChild)
+│   │   ├── ScopeChecker.java           # Lexical & function scope analyzer
+│   │   ├── TokenFormatter.java         # Formatted token stream printer
+│   │   ├── LexerErrorListener.java     # Lexical diagnostic collector
+│   │   └── ParserErrorListener.java    # Human-readable syntax diagnostic collector
+│   └── generated/                      # ANTLR4 generated sources (gitignored)
 ├── tests/
-│   ├── valid/
-│   │   └── es2025_basics.js
-│   ├── special-cases/
-│   │   └── strings_and_templates.js
-│   ├── errors/
-│   │   ├── strings_and_chars.js
-│   │   ├── unclosed_comment.js
-│   │   └── unclosed_template.js
-│   └── phase2/
-│       ├── valid_statements_and_functions.js
-│       ├── precedence_and_associativity.js
-│       └── syntax_errors.js
+│   ├── valid/                          # Core ES2025 lexical/syntactic tests
+│   ├── special-cases/                  # Escapes, line continuations, nested templates
+│   ├── errors/                         # Unterminated strings, comments, templates, bad chars
+│   ├── phase2/                         # Control flow, functions, precedence, syntax errors
+│   └── phase3/                         # Full AST, modules, classes, patterns, scope errors
 ├── .gitignore
 └── README.md
 ```
 
 ---
 
-## Prerequisites
+## Getting Started
 
-1. **JDK 17+** (verified with `OpenJDK 21.0.13.0.2 LTS`), with `java` and `javac` available on `PATH`.
-   - If `java` is not on your global `PATH`, set it for the current PowerShell session:
-     ```powershell
-     $env:JAVA_HOME = "C:\Users\alaaa\.jdks\ms-21.0.13.0.2"
-     $env:PATH = "$env:JAVA_HOME\bin;$env:PATH"
-     ```
-2. **ANTLR 4.13.2 complete JAR** located in `lib/antlr-4.13.2-complete.jar`.
-3. **PowerShell execution policy** (if scripts are blocked):
-   ```powershell
-   Set-ExecutionPolicy -ExecutionPolicy RemoteSigned -Scope CurrentUser
-   ```
+### Prerequisites
+- **JDK 17+** (verified on OpenJDK 21) with `java` and `javac` on `PATH`.
+- **ANTLR 4.13.2 complete JAR** placed at `lib/antlr-4.13.2-complete.jar` (see [lib/README.md](lib/README.md)).
+- **Windows PowerShell** (or equivalent `java`/`javac` invocation on Linux/macOS).
 
----
-
-## Build & Run Commands
-
-All commands run from the repository root in Windows PowerShell:
+### Build & Run
 
 ```powershell
-# Generate JSLexer then JSParser (using -lib src/main/java/generated) and compile into out/
-.\scripts\build.ps1
-
-# Clean out/ and generated files before rebuilding
+# Clean and generate ANTLR4 sources (-visitor -no-listener) + compile all 81 Java files
 .\scripts\build.ps1 -Clean
 
-# Show CLI help
-.\scripts\run.ps1 --help
+# Default: Lex -> Parse -> Build & Pretty-Print ESTree AST (skipped on errors)
+.\scripts\run.ps1 tests\phase3\01_pdf_example_add.js
+
+# Run with semantic scope checking
+.\scripts\run.ps1 --ast --check-scope tests\phase3\bonus_scope_errors.js
+.\scripts\run.ps1 --strict-scope tests\phase3\bonus_scope_errors.js
+
+# Inspect token stream (lexical analysis only)
+.\scripts\run.ps1 --lexer-only tests\valid\es2025_basics.js
+
+# Inspect indented ANTLR Parse Tree
+.\scripts\run.ps1 --tree tests\phase2\precedence_and_associativity.js
+
+# Syntax check only (error summaries)
+.\scripts\run.ps1 --parse tests\phase3\error_syntax_1.js
 ```
 
-### CLI Options (`compiler.Main`)
+### CLI Options
 
 | Flag | Description |
 |---|---|
-| `--lexer-only` | Run Phase 1 only (prints `Tokens Found` and `Lexical Errors: N`) |
-| `--parse` | Run Phase 1 & Phase 2 and print error summaries only |
-| `--tree` | Run Phase 1 & Phase 2 and print the indented Parse Tree with `#RuleLabel` headers |
+| `--ast` | Build and pretty-print the ESTree Abstract Syntax Tree (default when valid) |
+| `--check-scope` | Run semantic scope checking with standard JS globals pre-allowed |
+| `--strict-scope` | Run semantic scope checking without pre-seeded standard JS globals |
+| `--lexer-only` | Run lexical analysis only and print the token stream |
+| `--parse` | Run lexer & parser and print error summaries only |
+| `--tree` | Print the indented Parse Tree with `#Label` rule headers |
 | `--show-ws` | Include `WS` tokens in `--lexer-only` output |
-| `--show-comments` | Include `SINGLE_LINE_COMMENT` / `MULTI_LINE_COMMENT` tokens in `--lexer-only` output |
-| `--errors-only` | Suppress token table / Parse Tree and print only error summaries |
-| `-h`, `--help` | Show usage and flags |
-
-*(Default with no mode flag runs Phase 1 & Phase 2 and prints `Lexical Errors: N`, the Parse Tree, and `Syntax Errors: N` on `System.out`.)*
+| `--show-comments` | Include comment tokens in `--lexer-only` output |
+| `--errors-only` | Suppress token/tree/AST output and print error summaries only |
+| `-h`, `--help` | Display usage information |
 
 ---
 
-## Running Tests & Verified Results
+## Sample Output
 
-```powershell
-# Phase 1 tests
-.\scripts\run.ps1 --lexer-only tests\valid\es2025_basics.js
-.\scripts\run.ps1 --lexer-only tests\special-cases\strings_and_templates.js
-.\scripts\run.ps1 --lexer-only tests\errors\strings_and_chars.js
-.\scripts\run.ps1 --lexer-only tests\errors\unclosed_comment.js
-.\scripts\run.ps1 --lexer-only tests\errors\unclosed_template.js
+Input (`function add(a, b) { let s = a + b; return s; }`):
 
-# Phase 2 tests
-.\scripts\run.ps1 --parse tests\phase2\valid_statements_and_functions.js
-.\scripts\run.ps1 --tree  tests\phase2\precedence_and_associativity.js
-.\scripts\run.ps1 --errors-only tests\phase2\syntax_errors.js
+```text
+Lexical Errors: 0
+
+Syntax Errors: 0
+
+Abstract Syntax Tree (AST)
+---
+Program
+  body:
+    FunctionDeclaration
+      id: Identifier [add]
+      params:
+        Identifier [a]
+        Identifier [b]
+      body: BlockStatement
+        body:
+          VariableDeclaration [let]
+            declarations:
+              VariableDeclarator
+                id: Identifier [s]
+                init: BinaryExpression [+]
+                  left: Identifier [a]
+                  right: Identifier [b]
+          ReturnStatement
+            argument: Identifier [s]
 ```
 
-| Test File | Printed Tokens (`--lexer-only`) | Lexical Errors | Syntax Errors | Exit Code (`--parse`) |
-|---|---:|---:|---:|---:|
-| `tests/valid/es2025_basics.js` | 205 | 0 | 0 | 0 |
-| `tests/special-cases/strings_and_templates.js` | 82 | 0 | 0 | 0 |
-| `tests/phase2/valid_statements_and_functions.js` | 817 | 0 | 0 | 0 |
-| `tests/phase2/precedence_and_associativity.js` | 193 | 0 | 0 | 0 |
-| `tests/errors/strings_and_chars.js` | 20 | 4 | 4* | 1 |
-| `tests/errors/unclosed_comment.js` | 5 | 1 | 1* | 1 |
-| `tests/errors/unclosed_template.js` | 8 | 1 | 1* | 1 |
-| `tests/phase2/syntax_errors.js` | 30 | 0 | 6 | 1 |
-| `Special_Cases_Part1.js` *(external TA file)* | 313 | 0 | 0 | 0 |
-| `Model_A_Tests.js` *(external TA model, positive)* | 793 | 0 | 0 | 0 |
-| `Model_A_Tests.js` *(11 negative cases, each isolated)* | — | 0 | 1–3 each (11/11 rejected) | 1 |
+---
 
-*\*Cascading syntax errors produced when a file containing lexical error tokens is passed directly to `JSParser`.*
+## Test Suite Summary
 
-Printed token counts exclude `WS`, comments, and error tokens (default `TokenFormatter` behavior).
+| Test File | Lexical Errors | Syntax Errors | AST Built | Notes |
+|---|---:|---:|:---:|---|
+| `tests/valid/es2025_basics.js` | 0 | 0 | Yes | 205 tokens; 0 errors under `--check-scope` |
+| `tests/special-cases/strings_and_templates.js` | 0 | 0 | Yes | 82 tokens; nested template literals & escapes |
+| `tests/errors/strings_and_chars.js` | 4 | 4* | No | Unterminated strings & invalid characters |
+| `tests/errors/unclosed_comment.js` | 1 | 1* | No | Unterminated block comment |
+| `tests/errors/unclosed_template.js` | 1 | 1* | No | Unterminated template literal |
+| `tests/phase2/valid_statements_and_functions.js` | 0 | 0 | Yes | 817 tokens; full statements, classes, functions |
+| `tests/phase2/precedence_and_associativity.js` | 0 | 0 | Yes | 193 tokens; all 12 precedence levels |
+| `tests/phase2/syntax_errors.js` | 0 | 6 | No | Syntax diagnostics; AST skipped |
+| `tests/phase3/01_pdf_example_add.js` | 0 | 0 | Yes | Core declarations & function AST |
+| `tests/phase3/02_precedence_associativity.js` | 0 | 0 | Yes | Left (`1+2+3`) & right (`2**3**2`, `a=b=3`) associativity |
+| `tests/phase3/03_control_flow.js` | 0 | 0 | Yes | `if`, `switch`, loops, `try/catch/finally`, `with`, labels |
+| `tests/phase3/04_functions_classes.js` | 0 | 0 | Yes | Async/generators, classes, `#private`, destructuring |
+| `tests/phase3/05_modules_expressions.js` | 0 | 0 | Yes | `import`/`export`, `import.meta`, tagged templates, holes |
+| `tests/phase3/06_export_default_and_patterns.js` | 0 | 0 | Yes | IIFEs, nested `new`, deep destructuring, `export default class` |
+| `tests/phase3/error_syntax_1.js` | 0 | 3 | No | Syntax errors reported with `(line, col)`; AST skipped |
+| `tests/phase3/error_syntax_2.js` | 0 | 5 | No | Syntax errors reported with `(line, col)`; AST skipped |
+| `tests/phase3/bonus_scope_errors.js` | 0 | 0 | Yes | Detects 4 scope errors (`--check-scope`), 5 (`--strict-scope`) |
+
+*\*Cascading parser errors caused by lexical error tokens; AST construction is always skipped when any lexical or syntax error occurs.*

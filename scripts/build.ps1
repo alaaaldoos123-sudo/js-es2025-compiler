@@ -85,6 +85,7 @@ if ($GrammarsToGen.Count -eq 0) {
             -Dlanguage=Java `
             -package generated `
             -visitor `
+            -no-listener `
             -Xexact-output-dir `
             -lib $GeneratedDir `
             -o $GeneratedDir `
