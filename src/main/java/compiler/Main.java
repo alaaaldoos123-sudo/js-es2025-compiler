@@ -31,14 +31,20 @@ public class Main {
         boolean parseMode = false;
         boolean showTree = false;
         boolean showAst = false;
+        boolean jsonMode = false;
+        boolean visualizeMode = false;
+        boolean statsMode = false;
+        boolean lintMode = false;
         boolean checkScope = false;
         boolean strictScope = false;
         boolean showWhitespace = false;
         boolean showComments = false;
         boolean errorsOnly = false;
+        Path customOutPath = null;
         List<Path> inputFiles = new ArrayList<>();
 
-        for (String arg : args) {
+        for (int i = 0; i < args.length; i++) {
+            String arg = args[i];
             switch (arg) {
                 case "-h", "--help" -> {
                     printUsage();
@@ -48,10 +54,21 @@ public class Main {
                 case "--parse" -> parseMode = true;
                 case "--tree" -> showTree = true;
                 case "--ast" -> showAst = true;
+                case "--json" -> jsonMode = true;
+                case "--visualize" -> visualizeMode = true;
+                case "--stats" -> statsMode = true;
+                case "--lint" -> lintMode = true;
                 case "--check-scope" -> checkScope = true;
                 case "--strict-scope" -> {
                     checkScope = true;
                     strictScope = true;
+                }
+                case "--out" -> {
+                    if (i + 1 >= args.length) {
+                        System.err.println("[CLI ERROR] Missing path after --out");
+                        System.exit(1);
+                    }
+                    customOutPath = Path.of(args[++i]);
                 }
                 case "--show-ws" -> showWhitespace = true;
                 case "--show-comments" -> showComments = true;
@@ -65,17 +82,22 @@ public class Main {
             System.exit(1);
         }
 
-        boolean explicitMode = lexerOnly || parseMode || showTree || showAst;
-        boolean runParser = !lexerOnly || parseMode || showTree || showAst || checkScope;
+        boolean explicitMode = lexerOnly || parseMode || showTree || showAst
+                || jsonMode || visualizeMode || statsMode || lintMode;
+        boolean runParser = !lexerOnly || parseMode || showTree || showAst
+                || jsonMode || visualizeMode || statsMode || lintMode || checkScope;
         boolean printTree = showTree;
         boolean printAst = showAst || !explicitMode;
-        boolean buildAst = printAst || checkScope;
+        boolean buildAst = printAst || jsonMode || visualizeMode || statsMode || lintMode || checkScope;
+        boolean pureJsonOutput = jsonMode && !printTree && !printAst
+                && !visualizeMode && !statsMode && !lintMode && !checkScope && !errorsOnly;
 
         boolean allSucceeded = true;
         for (int i = 0; i < inputFiles.size(); i++) {
             if (i > 0) {
                 System.out.println();
             }
+            Path outForFile = (inputFiles.size() == 1) ? customOutPath : null;
             if (!analyzeFile(
                     inputFiles.get(i),
                     inputFiles.size() > 1,
@@ -83,6 +105,12 @@ public class Main {
                     printTree,
                     buildAst,
                     printAst,
+                    jsonMode,
+                    pureJsonOutput,
+                    visualizeMode,
+                    outForFile,
+                    statsMode,
+                    lintMode,
                     checkScope,
                     strictScope,
                     showWhitespace,
@@ -103,6 +131,12 @@ public class Main {
             boolean printTree,
             boolean buildAst,
             boolean printAst,
+            boolean jsonMode,
+            boolean pureJsonOutput,
+            boolean visualizeMode,
+            Path customOutPath,
+            boolean statsMode,
+            boolean lintMode,
             boolean checkScope,
             boolean strictScope,
             boolean showWhitespace,
@@ -127,7 +161,7 @@ public class Main {
         lexer.removeErrorListeners();
         lexer.addErrorListener(lexerErrorListener);
 
-        if (printHeader) {
+        if (printHeader && !pureJsonOutput) {
             System.out.printf("File: %s%n", filePath);
         }
 
@@ -150,7 +184,9 @@ public class Main {
         List<Token> allTokens = tokenStream.getTokens();
         collectTokenErrors(allTokens, lexer, lexerErrorListener);
 
-        lexerErrorListener.printErrors(System.out);
+        if (!pureJsonOutput) {
+            lexerErrorListener.printErrors(System.out);
+        }
 
         JSParser parser = new JSParser(tokenStream);
         ParserErrorListener parserErrorListener = new ParserErrorListener();
@@ -166,13 +202,21 @@ public class Main {
             printParseTree(tree, Arrays.asList(parser.getRuleNames()), System.out);
         }
 
-        System.out.println();
-        parserErrorListener.printErrors(System.out);
-
         if (lexerErrorListener.hasErrors() || parserErrorListener.hasErrors()) {
+            if (pureJsonOutput) {
+                lexerErrorListener.printErrors(System.out);
+            }
+            System.out.println();
+            parserErrorListener.printErrors(System.out);
             return false;
         }
 
+        if (!pureJsonOutput) {
+            System.out.println();
+            parserErrorListener.printErrors(System.out);
+        }
+
+        boolean ok = true;
         if (buildAst) {
             ASTBuilderVisitor visitor = new ASTBuilderVisitor();
             ASTNode ast = visitor.visit(tree);
@@ -184,16 +228,67 @@ public class Main {
                 System.out.println(ast.prettyPrint(""));
             }
 
+            if (jsonMode && !errorsOnly && ast != null) {
+                String json = new ASTJsonExporter(false).export(ast);
+                if (pureJsonOutput) {
+                    System.out.println(json);
+                } else {
+                    System.out.println();
+                    System.out.println("ESTree JSON");
+                    System.out.println("---");
+                    System.out.println(json);
+                }
+            }
+
+            ASTStats.StatsReport statsReport = null;
+            if ((statsMode || visualizeMode) && ast != null) {
+                statsReport = new ASTStats().analyze(tree, ast);
+            }
+
+            if (statsMode && !errorsOnly && statsReport != null) {
+                System.out.println();
+                statsReport.print(System.out);
+            }
+
+            if (visualizeMode && ast != null) {
+                Path outPath = customOutPath != null ? customOutPath : ASTVisualizer.defaultOutputPath(filePath);
+                try {
+                    Path written = new ASTVisualizer().generateHtml(
+                            ast,
+                            filePath.getFileName().toString(),
+                            statsReport,
+                            outPath
+                    );
+                    System.out.println();
+                    System.out.printf("AST visualization written to: %s%n", written.toAbsolutePath());
+                } catch (IOException ex) {
+                    System.err.printf("[IO ERROR] Failed to write AST HTML '%s': %s%n", outPath, ex.getMessage());
+                    ok = false;
+                }
+            }
+
             if (checkScope && ast != null) {
                 ScopeChecker scopeChecker = new ScopeChecker(strictScope);
                 scopeChecker.check(ast);
                 System.out.println();
                 scopeChecker.printErrors(System.out);
-                return !scopeChecker.hasErrors();
+                if (scopeChecker.hasErrors()) {
+                    ok = false;
+                }
+            }
+
+            if (lintMode && ast != null) {
+                SemanticLinter linter = new SemanticLinter();
+                linter.lint(ast);
+                System.out.println();
+                linter.printErrors(System.out);
+                if (linter.hasErrors()) {
+                    ok = false;
+                }
             }
         }
 
-        return true;
+        return ok;
     }
 
     private static void printParseTree(ParseTree tree, List<String> ruleNames, PrintStream out) {
@@ -367,6 +462,11 @@ public class Main {
         System.out.println("  --parse         Run lexical & syntactic analysis and print error summaries only");
         System.out.println("  --tree          Run parser and print the indented ANTLR Parse Tree");
         System.out.println("  --ast           Build and print the ESTree Abstract Syntax Tree (default when valid)");
+        System.out.println("  --json          Export the AST as standard ESTree JSON");
+        System.out.println("  --visualize     Generate an offline interactive HTML AST explorer (default: out/<name>.ast.html)");
+        System.out.println("  --out <path>    Custom output path for --visualize");
+        System.out.println("  --stats         Print Parse Tree vs AST node counts, reduction %, and max depth");
+        System.out.println("  --lint          Run safe semantic lint checks (const, return, break/continue, await, yield)");
         System.out.println("  --check-scope   Run semantic scope analysis (undeclared / duplicate bindings)");
         System.out.println("  --strict-scope  Run --check-scope without pre-seeded standard JS globals");
         System.out.println("  --show-ws       Include whitespace (WS) tokens in --lexer-only output");

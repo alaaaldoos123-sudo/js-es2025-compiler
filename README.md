@@ -1,6 +1,8 @@
 # JavaScript (ECMAScript 2025) Compiler Frontend
 
-A complete **ECMAScript 2025 (ES2025) Compiler Frontend** built from scratch in **Java** and **ANTLR 4.13.2**, implementing lexical analysis, left-recursive syntactic analysis, an **ESTree-compliant Abstract Syntax Tree (AST)** using the **Composite Design Pattern**, and lexical/function **semantic scope checking**.
+> **Quick Note:** Run `.\scripts\build.ps1 -Clean` after cloning or cleaning to automatically regenerate `src/main/java/generated/` from `grammar/*.g4` and compile all Java sources into `out/`.
+
+A complete **ECMAScript 2025 (ES2025) Compiler Frontend** built from scratch in **Java** and **ANTLR 4.13.2**, implementing lexical analysis, left-recursive syntactic analysis, an **ESTree-compliant Abstract Syntax Tree (AST)** using the **Composite Design Pattern**, lexical/function **semantic scope checking**, safe semantic linting, ESTree JSON export, tree statistics, and an offline interactive AST explorer.
 
 ---
 
@@ -83,7 +85,8 @@ js-es2025-compiler/
 │   └── README.md                       # Instructions for antlr-4.13.2-complete.jar
 ├── scripts/
 │   ├── build.ps1                       # ANTLR4 (-visitor -no-listener) + javac build script
-│   └── run.ps1                         # UTF-8 runner for compiler.Main
+│   ├── run.ps1                         # UTF-8 runner for compiler.Main
+│   └── test.ps1                        # Automated end-to-end test runner (PASS/FAIL summary)
 ├── src/main/java/
 │   ├── ast/                            # ASTNode (abstract), Program
 │   │   ├── decl/                       # 8 declaration & class AST classes
@@ -94,7 +97,11 @@ js-es2025-compiler/
 │   ├── compiler/
 │   │   ├── Main.java                   # CLI driver
 │   │   ├── ASTBuilderVisitor.java      # 214 @Override visit methods (0 getChild)
-│   │   ├── ScopeChecker.java           # Lexical & function scope analyzer
+│   │   ├── ASTJsonExporter.java        # Standard ESTree JSON exporter (--json)
+│   │   ├── ASTVisualizer.java          # Self-contained offline HTML AST explorer (--visualize)
+│   │   ├── ASTStats.java               # Parse Tree vs AST reduction & depth metrics (--stats)
+│   │   ├── SemanticLinter.java         # Safe semantic lint checks (--lint)
+│   │   ├── ScopeChecker.java           # Lexical & function scope analyzer (--check-scope)
 │   │   ├── TokenFormatter.java         # Formatted token stream printer
 │   │   ├── LexerErrorListener.java     # Lexical diagnostic collector
 │   │   └── ParserErrorListener.java    # Human-readable syntax diagnostic collector
@@ -121,11 +128,27 @@ js-es2025-compiler/
 ### Build & Run
 
 ```powershell
-# Clean and generate ANTLR4 sources (-visitor -no-listener) + compile all 81 Java files
+# Clean and generate ANTLR4 sources (-visitor -no-listener) + compile all 85 Java files
 .\scripts\build.ps1 -Clean
+
+# Run the automated end-to-end test suite (Phase 1, 2, 3, and v1.1 tools)
+.\scripts\test.ps1
 
 # Default: Lex -> Parse -> Build & Pretty-Print ESTree AST (skipped on errors)
 .\scripts\run.ps1 tests\phase3\01_pdf_example_add.js
+
+# Export standard ESTree JSON (compatible with astexplorer.net / ConvertFrom-Json)
+.\scripts\run.ps1 --json tests\phase3\01_pdf_example_add.js
+
+# Generate an offline interactive HTML AST explorer (default: out/<name>.ast.html)
+.\scripts\run.ps1 --visualize tests\phase3\01_pdf_example_add.js
+.\scripts\run.ps1 --visualize --out out\custom.ast.html tests\phase3\01_pdf_example_add.js
+
+# Print Parse Tree vs AST node counts, reduction %, and max depth
+.\scripts\run.ps1 --stats tests\phase3\01_pdf_example_add.js
+
+# Run safe semantic lint checks (const init/reassign, return, break/continue, await, yield)
+.\scripts\run.ps1 --lint tests\phase3\lint_cases.js
 
 # Run with semantic scope checking
 .\scripts\run.ps1 --ast --check-scope tests\phase3\bonus_scope_errors.js
@@ -146,6 +169,11 @@ js-es2025-compiler/
 | Flag | Description |
 |---|---|
 | `--ast` | Build and pretty-print the ESTree Abstract Syntax Tree (default when valid) |
+| `--json` | Export standard ESTree JSON (pure JSON on stdout when valid; omits `line`/`column` for direct `astexplorer.net` comparison; note `undefined` is exported as `Literal` with `raw: "undefined"` per the lexer token) |
+| `--visualize` | Generate a self-contained offline HTML AST explorer (expand/collapse, search, zoom, category colors, inspector, ESTree JSON copy) under `out/<name>.ast.html` |
+| `--out <path>` | Override output HTML path for `--visualize` |
+| `--stats` | Compare Parse Tree vs AST total nodes (with/without `EOF`, excluding `HIDDEN`), category breakdown, reduction %, and max depth |
+| `--lint` | Run 6 safe semantic checks (`const-init`, `no-const-assign` with shadowing support, `illegal-return`, `illegal-break`/`illegal-continue`, `await-outside-async`, `yield-outside-generator`) |
 | `--check-scope` | Run semantic scope checking with standard JS globals pre-allowed |
 | `--strict-scope` | Run semantic scope checking without pre-seeded standard JS globals |
 | `--lexer-only` | Run lexical analysis only and print the token stream |

@@ -17,6 +17,11 @@
 
 .EXAMPLE
     .\scripts\run.ps1 tests\phase3\01_pdf_example_add.js
+    .\scripts\run.ps1 --json tests\phase3\01_pdf_example_add.js
+    .\scripts\run.ps1 --stats tests\phase3\01_pdf_example_add.js
+    .\scripts\run.ps1 --visualize tests\phase3\01_pdf_example_add.js
+    .\scripts\run.ps1 --visualize --out out\custom.html tests\phase3\01_pdf_example_add.js
+    .\scripts\run.ps1 --lint tests\phase3\lint_cases.js
     .\scripts\run.ps1 --ast --check-scope tests\phase3\bonus_scope_errors.js
     .\scripts\run.ps1 --lexer-only tests\valid\es2025_basics.js
     .\scripts\run.ps1 --tree tests\phase2\precedence_and_associativity.js
